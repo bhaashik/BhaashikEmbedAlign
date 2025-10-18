@@ -1,0 +1,72 @@
+# Example configuration file for BilingualEmbeddings
+# Copy this file to config.yaml and adjust the settings
+
+# Language configuration
+languages:
+  source: en
+  target: hi
+
+# Data paths
+data:
+  parallel_corpus_path: ./data/parallel_corpus.txt
+  comparable_corpus_path: null
+  monolingual_corpus_path:
+    source: ./data/mono_en.txt
+    target: ./data/mono_hi.txt
+  alignment_path: null
+  output_dir: ./output
+
+# Embedding configuration
+embedding:
+  model_type: word2vec  # Options: word2vec, fasttext, transformer
+  dimension: 300
+  min_count: 5
+  window: 5
+  algorithm: skipgram  # Options: skipgram, cbow
+  # For FastText
+  min_n: 3
+  max_n: 6
+  # For Transformer
+  model_name: bert-base-multilingual-cased
+  pooling: mean  # Options: mean, cls, max
+
+# Alignment configuration
+alignment:
+  method: statistical  # Options: statistical, neural, hybrid
+  use_supervised: false
+  seed_dictionary_path: null
+  num_iterations: 5
+
+# Mapping configuration
+mapping:
+  method: orthogonal  # Options: linear, orthogonal, nonlinear
+  learn_rate: 0.001
+  epochs: 100
+  hidden_dim: 512
+
+# Dictionary generation
+dictionary:
+  top_k: 10
+  similarity_threshold: 0.0
+  use_csls: true
+
+# Visualization
+visualization:
+  method: tsne  # Options: tsne, umap, pca
+  perplexity: 30
+  n_components: 2
+
+# Java interoperability
+java_interop:
+  enabled: false
+  java_home: null
+  classpath: ./java/lib/*
+  bridge_class: org.bhaashik.embeddings.Bridge
+  aligner_class: org.bhaashik.aligner.Aligner
+
+# Django API integration
+django_api:
+  enabled: false
+  host: localhost
+  port: 8000
+  export_format: json  # Options: json, pickle, hdf5
