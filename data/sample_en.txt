@@ -1,0 +1,11 @@
+# Sample parallel corpus - English
+the cat sits on the mat
+the dog runs in the park
+she reads a book every day
+i love to eat apples
+the sun shines brightly
+he writes letters to his friends
+they play soccer on weekends
+we travel to new places
+birds fly in the sky
+fish swim in the ocean
