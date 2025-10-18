@@ -5,7 +5,7 @@ This module provides functions for text preprocessing, tokenization,
 and normalization.
 """
 
-from typing import List
+from typing import List, Tuple
 import re
 import logging
 
@@ -161,7 +161,6 @@ def split_train_test(
         Tuple of (train_data, test_data)
     """
     import random
-    from typing import Tuple
     
     if not 0 < train_ratio < 1:
         raise ValueError(f"Train ratio must be between 0 and 1, got {train_ratio}")
