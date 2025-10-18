@@ -1,0 +1,11 @@
+# Sample parallel corpus - Spanish
+el gato se sienta en la alfombra
+el perro corre en el parque
+ella lee un libro todos los días
+me encanta comer manzanas
+el sol brilla intensamente
+él escribe cartas a sus amigos
+juegan al fútbol los fines de semana
+viajamos a lugares nuevos
+los pájaros vuelan en el cielo
+los peces nadan en el océano
