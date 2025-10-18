@@ -1,2 +1,318 @@
 # BilingualEmbeddings
-A project for creation of bilingual embeddings for relatively less resource languages. using parallel corpus, word alignment, comparable corpus, monolingual corpora and any other resources. Two of the purposes is dictionary generations and WordNet data creation.
+
+A comprehensive framework for creating bilingual word embeddings for less-resourced languages using parallel corpora, word alignment, comparable corpora, monolingual data, and other linguistic resources.
+
+[![Python 3.7+](https://img.shields.io/badge/python-3.7+-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+## Overview
+
+BilingualEmbeddings enables researchers and developers to create high-quality bilingual word embeddings for language pairs with limited resources. The framework supports multiple embedding algorithms, alignment techniques, and provides extensive tools for dictionary generation, WordNet creation, visualization, and integration with external systems.
+
+### Key Features
+
+- **Multiple Embedding Models**: Word2Vec, FastText, Transformer-based embeddings
+- **Flexible Alignment**: Statistical, neural, and hybrid word alignment methods
+- **Cross-lingual Mapping**: Linear, orthogonal (Procrustes), and non-linear mapping
+- **Dictionary Generation**: Automatic bilingual dictionary creation with CSLS
+- **WordNet Creation**: Build WordNet-like structures from bilingual data
+- **Rich Visualization**: t-SNE, UMAP, PCA visualizations for embeddings and alignments
+- **Java Integration**: Bidirectional interoperability with Java projects via JPype
+- **Django Integration**: Ready-to-use REST API for web applications
+- **Extensible Architecture**: Plugin-based design for easy customization
+
+### Primary Use Cases
+
+1. **Bilingual Dictionary Generation**: Create dictionaries for low-resource language pairs
+2. **WordNet Data Creation**: Build semantic networks and synsets
+3. **Cross-lingual NLP**: Enable transfer learning and multilingual applications
+4. **Linguistic Research**: Analyze semantic relationships across languages
+
+## Quick Start
+
+### Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/bhaashik/BilingualEmbeddings.git
+cd BilingualEmbeddings
+
+# Install the package
+pip install -e .
+
+# Or install with all optional dependencies
+pip install -e ".[all]"
+```
+
+### Basic Usage
+
+```python
+from bilingual_embeddings import Config, EmbeddingPipeline
+
+# Configure the pipeline
+config = Config()
+config.set('languages.source', 'en')
+config.set('languages.target', 'hi')
+config.set('data.parallel_corpus_path', './data/parallel_corpus.txt')
+
+# Run the complete pipeline
+pipeline = EmbeddingPipeline(config)
+results = pipeline.run()
+
+# Access the generated dictionary
+print(f"Dictionary size: {len(results['dictionary'])}")
+```
+
+### Create Sample Data
+
+```bash
+python examples/create_sample_data.py
+python examples/basic_usage.py
+```
+
+## Architecture
+
+### Project Structure
+
+```
+BilingualEmbeddings/
+├── bilingual_embeddings/      # Main package
+│   ├── core/                  # Core functionality (config, pipeline, base classes)
+│   ├── data/                  # Data loaders and preprocessors
+│   ├── models/                # Embedding models (Word2Vec, FastText, Transformer)
+│   ├── alignment/             # Word alignment and cross-lingual mapping
+│   ├── dictionary/            # Dictionary generation and evaluation
+│   ├── visualization/         # Visualization tools
+│   ├── interop/               # Java and Django integration
+│   └── utils/                 # Utilities (I/O, metrics, logging)
+├── examples/                  # Example scripts
+├── tests/                     # Unit tests
+└── config.example.yaml        # Configuration template
+```
+
+### Supported Data Formats
+
+- **Parallel Corpora**: TSV, JSON, TMX, directory-based
+- **Monolingual Corpora**: Plain text, JSON
+- **Alignments**: Pharaoh format, JSON
+- **Dictionaries**: JSON, TSV
+- **Embeddings**: Binary, text, Pickle, HDF5
+
+### Supported Models
+
+| Model | Description | Best For |
+|-------|-------------|----------|
+| **Word2Vec** | Skip-gram/CBOW embeddings | General purpose, fast training |
+| **FastText** | Subword-aware embeddings | OOV handling, morphologically rich languages |
+| **Transformer** | Contextual embeddings (BERT, mBERT) | High accuracy, semantic understanding |
+
+## Advanced Features
+
+### Step-by-Step Execution
+
+```python
+pipeline = EmbeddingPipeline(config)
+
+# Execute each step individually
+pipeline.load_data()
+pipeline.train_embeddings()
+pipeline.align_embeddings()
+dictionary = pipeline.generate_dictionary('./output/dictionary.json')
+pipeline.visualize('./output/embeddings.png')
+```
+
+### Custom Configuration
+
+```yaml
+# config.yaml
+languages:
+  source: en
+  target: hi
+
+embedding:
+  model_type: fasttext
+  dimension: 300
+  min_n: 3
+  max_n: 6
+
+mapping:
+  method: orthogonal
+
+dictionary:
+  top_k: 10
+  use_csls: true
+
+visualization:
+  method: tsne
+  perplexity: 30
+```
+
+### Evaluation
+
+```python
+from bilingual_embeddings.dictionary import DictionaryEvaluator
+
+evaluator = DictionaryEvaluator(config.config)
+metrics = evaluator.evaluate(generated_dict, gold_dict, k_values=[1, 5, 10])
+
+print(f"Precision@1: {metrics['precision@1']:.4f}")
+print(f"MRR: {metrics['mrr']:.4f}")
+```
+
+## Integration
+
+### Java Integration
+
+```python
+from bilingual_embeddings.interop import JavaBridge
+
+bridge = JavaBridge(config.config)
+
+# Export embeddings for Java
+bridge.export_embeddings_to_java(
+    embedding,
+    './embeddings.txt',
+    format='text'
+)
+
+# Call Java methods
+with bridge:
+    result = bridge.call_java_method('YourClass', 'yourMethod', args)
+```
+
+**Use Case**: Integrate with Bhaashik annotation tool or other Java-based NLP systems.
+
+### Django Integration
+
+```python
+from bilingual_embeddings.interop import DjangoAPI
+
+api = DjangoAPI(config.config)
+
+# Generate Django app with REST API
+api.generate_django_app('./django_embeddings_app')
+
+# Export data for Django
+api.export_embeddings(source_emb, target_emb, './app/data')
+```
+
+**API Endpoints**:
+- `GET /api/embeddings/translate/?word=hello&top_k=5`
+- `GET /api/embeddings/similar/?word=machine&language=source`
+- `POST /api/embeddings/batch-translate/`
+
+## Examples
+
+See the [examples/](examples/) directory for complete working examples:
+
+- **basic_usage.py**: Simple end-to-end pipeline
+- **advanced_usage.py**: Custom configuration and evaluation
+- **java_integration.py**: Java interoperability examples
+- **django_setup.py**: Django app generation
+- **create_sample_data.py**: Generate sample data for testing
+
+## Documentation
+
+- [QUICKSTART.md](QUICKSTART.md) - Quick start guide
+- [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) - Detailed architecture documentation
+- [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
+- [config.example.yaml](config.example.yaml) - Configuration template
+
+## Development
+
+### Setup Development Environment
+
+```bash
+# Clone and install in development mode
+git clone https://github.com/bhaashik/BilingualEmbeddings.git
+cd BilingualEmbeddings
+pip install -r requirements-dev.txt
+pip install -e .
+```
+
+### Run Tests
+
+```bash
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov=bilingual_embeddings --cov-report=html
+
+# Run specific test
+pytest tests/test_config.py -v
+```
+
+### Code Quality
+
+```bash
+# Format code
+black bilingual_embeddings/
+
+# Lint
+flake8 bilingual_embeddings/
+
+# Type checking
+mypy bilingual_embeddings/
+```
+
+## Dependencies
+
+### Core Dependencies
+- numpy, scipy
+- gensim (Word2Vec, FastText)
+- matplotlib, scikit-learn
+- pyyaml
+
+### Optional Dependencies
+- transformers, torch (transformer models)
+- nltk, spacy (advanced tokenization)
+- umap-learn (advanced visualization)
+- jpype1 (Java integration)
+- djangorestframework (Django integration)
+
+## Citation
+
+If you use BilingualEmbeddings in your research, please cite:
+
+```bibtex
+@software{bilingual_embeddings,
+  title={BilingualEmbeddings: A Framework for Low-Resource Bilingual Embeddings},
+  author={Bhaashik Project},
+  year={2024},
+  url={https://github.com/bhaashik/BilingualEmbeddings}
+}
+```
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Contributing
+
+We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+### Ways to Contribute
+- Report bugs and issues
+- Suggest new features
+- Add new embedding models or alignment methods
+- Improve documentation
+- Write tutorials and examples
+
+## Support
+
+- **Issues**: [GitHub Issues](https://github.com/bhaashik/BilingualEmbeddings/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/bhaashik/BilingualEmbeddings/discussions)
+
+## Acknowledgments
+
+This project is part of the Bhaashik initiative for developing NLP tools and resources for less-resourced languages.
+
+## Related Projects
+
+- [Bhaashik](https://github.com/bhaashik) - Annotation and analysis tools
+- Similar projects in multilingual NLP and cross-lingual embeddings
+
+---
+
+**Note**: This is a research framework under active development. APIs may change between versions.

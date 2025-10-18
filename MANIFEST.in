@@ -1,0 +1,11 @@
+include README.md
+include LICENSE
+include requirements.txt
+include config.example.yaml
+
+recursive-include bilingual_embeddings *.py
+recursive-include examples *.py
+recursive-include tests *.py
+
+global-exclude __pycache__
+global-exclude *.py[co]
