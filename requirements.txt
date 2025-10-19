@@ -24,6 +24,12 @@ pandas>=1.3.0
 h5py>=3.6.0
 pyyaml>=6.0
 
+# Language identification
+langid>=1.1.6
+
+# Language identification - GlotLID (optional but recommended)
+# glotlid>=1.0.0
+
 # Java interoperability (optional)
 jpype1>=1.3.0
 
