@@ -16,6 +16,9 @@ BilingualEmbeddings enables researchers and developers to create high-quality bi
 - **Cross-lingual Mapping**: Linear, orthogonal (Procrustes), and non-linear mapping
 - **Dictionary Generation**: Automatic bilingual dictionary creation with CSLS
 - **WordNet Creation**: Build WordNet-like structures from bilingual data
+- **Language Identification**: Multi-backend support (GlotLID, langid, FastText, Lingua)
+- **Corpus Cleaning**: Remove wrong-language, low-quality, and duplicate texts
+- **Corpus Alignment**: Align mixed-up parallel corpora using language detection
 - **Rich Visualization**: t-SNE, UMAP, PCA visualizations for embeddings and alignments
 - **Java Integration**: Bidirectional interoperability with Java projects via JPype
 - **Django Integration**: Ready-to-use REST API for web applications
@@ -39,6 +42,11 @@ cd BilingualEmbeddings
 
 # Install the package
 pip install -e .
+
+# Or install with specific features
+pip install -e ".[langid]"      # Language identification (GlotLID, etc.)
+pip install -e ".[transformers]" # Transformer models
+pip install -e ".[django]"       # Django integration
 
 # Or install with all optional dependencies
 pip install -e ".[all]"
@@ -82,6 +90,7 @@ BilingualEmbeddings/
 │   ├── models/                # Embedding models (Word2Vec, FastText, Transformer)
 │   ├── alignment/             # Word alignment and cross-lingual mapping
 │   ├── dictionary/            # Dictionary generation and evaluation
+│   ├── langid/                # Language identification and corpus cleaning
 │   ├── visualization/         # Visualization tools
 │   ├── interop/               # Java and Django integration
 │   └── utils/                 # Utilities (I/O, metrics, logging)
@@ -207,6 +216,8 @@ See the [examples/](examples/) directory for complete working examples:
 
 - **basic_usage.py**: Simple end-to-end pipeline
 - **advanced_usage.py**: Custom configuration and evaluation
+- **corpus_cleaning.py**: Language identification and corpus cleaning
+- **clean_real_corpus.py**: Command-line corpus cleaning tool
 - **java_integration.py**: Java interoperability examples
 - **django_setup.py**: Django app generation
 - **create_sample_data.py**: Generate sample data for testing
@@ -214,6 +225,7 @@ See the [examples/](examples/) directory for complete working examples:
 ## Documentation
 
 - [QUICKSTART.md](QUICKSTART.md) - Quick start guide
+- [LANGID_GUIDE.md](LANGID_GUIDE.md) - Language identification and corpus cleaning guide
 - [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) - Detailed architecture documentation
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
 - [config.example.yaml](config.example.yaml) - Configuration template
@@ -263,8 +275,10 @@ mypy bilingual_embeddings/
 - gensim (Word2Vec, FastText)
 - matplotlib, scikit-learn
 - pyyaml
+- langid (language identification)
 
 ### Optional Dependencies
+- glotlid, fasttext, lingua (advanced language identification)
 - transformers, torch (transformer models)
 - nltk, spacy (advanced tokenization)
 - umap-learn (advanced visualization)

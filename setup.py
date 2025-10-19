@@ -19,6 +19,7 @@ install_requires = [
     'matplotlib>=3.4.0',
     'scikit-learn>=1.0.0',
     'pyyaml>=6.0',
+    'langid>=1.1.6',  # Core language identification
 ]
 
 # Optional dependencies
@@ -31,6 +32,12 @@ extras_require = {
     'nlp': [
         'nltk>=3.6.0',
         'spacy>=3.0.0',
+    ],
+    'langid': [
+        'langid>=1.1.6',
+        'glotlid>=1.0.0',
+        'fasttext>=0.9.2',
+        'lingua-language-detector>=1.3.0',
     ],
     'visualization': [
         'seaborn>=0.11.0',
