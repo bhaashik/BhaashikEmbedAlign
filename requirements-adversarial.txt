@@ -1,0 +1,24 @@
+# Requirements for Adversarial Alignment Module
+#
+# This module implements MUSE-style unsupervised adversarial alignment
+# for cross-lingual word embeddings.
+#
+# Installation:
+#   pip install -r requirements-adversarial.txt
+
+# Core dependencies (required)
+torch>=1.9.0              # PyTorch for neural networks
+numpy>=1.19.0             # Numerical operations
+scipy>=1.5.0              # Scientific computing
+
+# Optional but recommended
+scikit-learn>=0.24.0      # For evaluation metrics
+tqdm>=4.60.0              # Progress bars
+
+# GPU support (optional)
+# For CUDA 11.8:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu118
+# For CUDA 12.1:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+# For CPU only:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu

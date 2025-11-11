@@ -11,11 +11,32 @@ from bilingual_embeddings.alignment.mapping import (
     NonLinearMapper
 )
 
+# Adversarial alignment methods (requires PyTorch)
+try:
+    from bilingual_embeddings.alignment.adversarial import (
+        AdversarialAligner,
+        ProcrustesRefiner,
+        CSLSMatcher,
+        Discriminator
+    )
+    ADVERSARIAL_AVAILABLE = True
+except ImportError:
+    ADVERSARIAL_AVAILABLE = False
+    AdversarialAligner = None
+    ProcrustesRefiner = None
+    CSLSMatcher = None
+    Discriminator = None
+
 __all__ = [
     "StatisticalAligner",
     "NeuralAligner",
     "HybridAligner",
     "LinearMapper",
     "OrthogonalMapper",
-    "NonLinearMapper"
+    "NonLinearMapper",
+    "AdversarialAligner",
+    "ProcrustesRefiner",
+    "CSLSMatcher",
+    "Discriminator",
+    "ADVERSARIAL_AVAILABLE"
 ]

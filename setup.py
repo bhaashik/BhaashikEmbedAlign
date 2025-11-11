@@ -39,6 +39,10 @@ extras_require = {
         'fasttext>=0.9.2',
         'lingua-language-detector>=1.3.0',
     ],
+    'corpus-repair': [
+        'sentence-transformers>=2.2.0',
+        'laserembeddings>=1.1.2',
+    ],
     'visualization': [
         'seaborn>=0.11.0',
         'umap-learn>=0.5.0',

@@ -14,11 +14,14 @@ BilingualEmbeddings enables researchers and developers to create high-quality bi
 - **Multiple Embedding Models**: Word2Vec, FastText, Transformer-based embeddings
 - **Flexible Alignment**: Statistical, neural, and hybrid word alignment methods
 - **Cross-lingual Mapping**: Linear, orthogonal (Procrustes), and non-linear mapping
+- **Adversarial Alignment**: Unsupervised MUSE-style alignment without bilingual dictionaries
 - **Dictionary Generation**: Automatic bilingual dictionary creation with CSLS
 - **WordNet Creation**: Build WordNet-like structures from bilingual data
 - **Language Identification**: Multi-backend support (GlotLID, langid, FastText, Lingua)
 - **Corpus Cleaning**: Remove wrong-language, low-quality, and duplicate texts
 - **Corpus Alignment**: Align mixed-up parallel corpora using language detection
+- **Corpus Repair**: Fix heavily mixed-up corpora (orientation, delimiters, splits, joins, misalignments)
+- **Similarity Matching**: SOTA models (LaBSE, LASER, sentence-transformers) for realignment
 - **Rich Visualization**: t-SNE, UMAP, PCA visualizations for embeddings and alignments
 - **Java Integration**: Bidirectional interoperability with Java projects via JPype
 - **Django Integration**: Ready-to-use REST API for web applications
@@ -44,9 +47,10 @@ cd BilingualEmbeddings
 pip install -e .
 
 # Or install with specific features
-pip install -e ".[langid]"      # Language identification (GlotLID, etc.)
-pip install -e ".[transformers]" # Transformer models
-pip install -e ".[django]"       # Django integration
+pip install -e ".[langid]"        # Language identification (GlotLID, etc.)
+pip install -e ".[corpus-repair]" # Corpus repair (LaBSE, LASER, etc.)
+pip install -e ".[transformers]"  # Transformer models
+pip install -e ".[django]"        # Django integration
 
 # Or install with all optional dependencies
 pip install -e ".[all]"
@@ -91,6 +95,7 @@ BilingualEmbeddings/
 │   ├── alignment/             # Word alignment and cross-lingual mapping
 │   ├── dictionary/            # Dictionary generation and evaluation
 │   ├── langid/                # Language identification and corpus cleaning
+│   ├── corpus_repair/         # Parallel corpus repair and normalization
 │   ├── visualization/         # Visualization tools
 │   ├── interop/               # Java and Django integration
 │   └── utils/                 # Utilities (I/O, metrics, logging)
@@ -218,6 +223,7 @@ See the [examples/](examples/) directory for complete working examples:
 - **advanced_usage.py**: Custom configuration and evaluation
 - **corpus_cleaning.py**: Language identification and corpus cleaning
 - **clean_real_corpus.py**: Command-line corpus cleaning tool
+- **repair_corpus.py**: Parallel corpus repair tool
 - **java_integration.py**: Java interoperability examples
 - **django_setup.py**: Django app generation
 - **create_sample_data.py**: Generate sample data for testing
@@ -225,7 +231,9 @@ See the [examples/](examples/) directory for complete working examples:
 ## Documentation
 
 - [QUICKSTART.md](QUICKSTART.md) - Quick start guide
+- [ADVERSARIAL_ALIGNMENT_GUIDE.md](ADVERSARIAL_ALIGNMENT_GUIDE.md) - Unsupervised adversarial alignment guide
 - [LANGID_GUIDE.md](LANGID_GUIDE.md) - Language identification and corpus cleaning guide
+- [CORPUS_REPAIR_GUIDE.md](CORPUS_REPAIR_GUIDE.md) - Parallel corpus repair guide
 - [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) - Detailed architecture documentation
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
 - [config.example.yaml](config.example.yaml) - Configuration template
@@ -279,6 +287,7 @@ mypy bilingual_embeddings/
 
 ### Optional Dependencies
 - glotlid, fasttext, lingua (advanced language identification)
+- sentence-transformers, laserembeddings (corpus repair and similarity matching)
 - transformers, torch (transformer models)
 - nltk, spacy (advanced tokenization)
 - umap-learn (advanced visualization)
