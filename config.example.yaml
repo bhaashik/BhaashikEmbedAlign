@@ -39,10 +39,41 @@ alignment:
 
 # Mapping configuration
 mapping:
-  method: orthogonal  # Options: linear, orthogonal, nonlinear
+  method: orthogonal  # Options: linear, orthogonal, nonlinear, adversarial
   learn_rate: 0.001
   epochs: 100
   hidden_dim: 512
+
+  # Adversarial alignment configuration (requires PyTorch)
+  adversarial:
+    enabled: false
+    n_epochs: 5
+    epoch_size: 1000000
+    batch_size: 32
+    dis_steps: 5
+    device: cpu  # Options: cpu, cuda
+    # Discriminator
+    dis_layers: 2
+    dis_hidden_dim: 2048
+    dis_dropout: 0.0
+    dis_input_dropout: 0.1
+    dis_smooth: 0.1
+    dis_clip_weights: 0.0
+    dis_most_frequent: 75000
+    # Mapping optimizer
+    map_optimizer: "sgd,lr=0.1"
+    dis_optimizer: "sgd,lr=0.1"
+    lr_decay: 0.98
+    min_lr: 1e-6
+    lr_shrink: 0.5
+    map_beta: 0.001
+    map_id_init: true
+    # Procrustes refinement
+    n_refinement: 5
+    dico_method: csls_knn_10
+    dico_build: S2T
+    dico_threshold: 0.0
+    dico_max_rank: 15000
 
 # Dictionary generation
 dictionary:
