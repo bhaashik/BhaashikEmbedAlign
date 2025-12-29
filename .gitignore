@@ -33,6 +33,9 @@ ENV/
 *.swo
 *~
 
+# Claude Code IDE
+.claude/settings.local.json
+
 # Jupyter Notebook
 .ipynb_checkpoints
 
@@ -52,6 +55,11 @@ output/
 # Logs
 *.log
 logs/
+
+# Session logs and excluded content
+SESSION_*.md
+excluded/
+claude-conv-log-*/
 
 # OS
 .DS_Store
