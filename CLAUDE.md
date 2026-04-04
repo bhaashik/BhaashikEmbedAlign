@@ -2,432 +2,215 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+## Project Purpose
 
-BilingualEmbeddings is a comprehensive framework for creating bilingual word embeddings for less-resourced languages. The framework supports multiple embedding models (Word2Vec, FastText, Transformers), alignment techniques (statistical, neural, adversarial), language identification, corpus cleaning/repair, and integration with Java/Django systems.
+BilingualEmbeddings builds custom bilingual word embeddings from parallel corpora for less-resourced language pairs. These embeddings are used for word alignment, bilingual dictionary induction, cross-lingual transfer, WordNet construction, and integration with tools like the Bhaashik annotation platform. The framework also includes corpus repair tools to clean noisy parallel data before embedding training.
 
-## Development Environment Setup
-
-### Recommended: Conda Environment (Fully Reproducible)
+## Build and Test Commands
 
 ```bash
-# Clone the repository
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
-cd BilingualEmbeddings
+# Install in development mode (use one of these)
+conda env create -f environment.yml && conda activate BilingualEmbeddings
+pip install -e ".[all]"  # All optional deps
+pip install -e .         # Core only
 
-# Create conda environment from file (includes all dependencies)
-conda env create -f environment.yml
-
-# Activate environment
-conda activate BilingualEmbeddings
-
-# Run automated setup (downloads models, creates directories, etc.)
+# Run automated setup (downloads models, creates directories)
 python setup_project.py --all
+python setup_project.py --verify  # Verify installation
 
-# Verify installation
-python setup_project.py --verify
-```
+# Testing
+pytest                                          # Run all tests
+pytest tests/test_config.py -v                  # Run specific file
+pytest tests/test_config.py::test_config_creation -v  # Run specific test
+pytest -m "not slow"                            # Skip slow tests
+pytest -m "not requires_model"                  # Skip tests needing model downloads
+pytest -m "not requires_gpu"                    # Skip GPU-only tests
 
-### Alternative: pip + virtualenv
-
-```bash
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install in development mode
-pip install -e .
-
-# Or install with specific features
-pip install -e ".[langid]"        # Language identification
-pip install -e ".[corpus-repair]" # Corpus repair (LaBSE, LASER)
-pip install -e ".[transformers]"  # Transformer models
-pip install -e ".[all]"           # All optional dependencies
-
-# Install development dependencies
-pip install -r requirements-dev.txt
-
-# Run automated setup
-python setup_project.py --all
-```
-
-### Automated Setup Script
-
-The `setup_project.py` script handles:
-- Downloading FastText language ID model
-- Setting up GlotLID cache
-- Downloading NLTK data
-- Creating project directories
-- Creating sample data
-- Verifying installation
-
-```bash
-# Full setup
-python setup_project.py --all
-
-# Specific components
-python setup_project.py --models --nltk --data
-
-# Just verify
-python setup_project.py --verify
-```
-
-## Testing
-
-```bash
-# Run all tests
-pytest
-
-# Run with coverage
-pytest --cov=bilingual_embeddings --cov-report=html
-
-# Run specific test file
-pytest tests/test_config.py -v
-
-# Run specific test function
-pytest tests/test_config.py::test_config_creation -v
-```
-
-## Code Quality
-
-```bash
-# Format code with Black
-black bilingual_embeddings/
-
-# Lint with flake8
-flake8 bilingual_embeddings/
-
-# Type checking
-mypy bilingual_embeddings/
-```
-
-## Running Examples
-
-```bash
-# Create sample data first
-python examples/create_sample_data.py
-
-# Basic pipeline usage
-python examples/basic_usage.py
-
-# Advanced features
-python examples/advanced_usage.py
-
-# Corpus cleaning with language ID
-python examples/corpus_cleaning.py
-
-# Corpus repair for parallel corpora
-python examples/repair_corpus.py
-
-# Adversarial alignment (unsupervised)
-python examples/adversarial_alignment.py
-
-# Train custom language ID model
-python examples/train_langid_model.py
+# Code quality (line-length = 100)
+black bilingual_embeddings/   # Format
+flake8 bilingual_embeddings/  # Lint
+mypy bilingual_embeddings/    # Type check
 ```
 
 ## Architecture Overview
 
-### Core Pipeline Flow
+Version 2.0.0 (defined in `pyproject.toml`; note `__init__.py` still says 0.1.0). Python 3.8-3.12 supported; conda environment pins Python 3.10.
 
-1. **Data Loading** (`bilingual_embeddings/data/`)
-   - ParallelCorpusLoader: TSV, JSON, TMX formats
-   - MonolingualCorpusLoader: Plain text, JSON
-   - ComparableCorpusLoader: Document-level alignment
+### Main Entry Points
 
-2. **Embedding Training** (`bilingual_embeddings/models/`)
-   - Word2VecEmbedding: Skip-gram/CBOW via Gensim
-   - FastTextEmbedding: Subword-aware for OOV handling
-   - TransformerEmbedding: BERT/mBERT contextual embeddings
-
-3. **Alignment** (`bilingual_embeddings/alignment/`)
-   - StatisticalAligner: IBM models, co-occurrence-based
-   - OrthogonalMapper: Procrustes analysis (preserves distances)
-   - Adversarial alignment: MUSE-style unsupervised alignment (no dictionary needed)
-
-4. **Dictionary Generation** (`bilingual_embeddings/dictionary/`)
-   - DictionaryGenerator: With CSLS (Cross-domain Similarity Local Scaling)
-   - WordNetCreator: Build WordNet-like structures
-   - DictionaryEvaluator: Precision@K, MRR metrics
-
-### Key Modules
-
-**Language Identification** (`bilingual_embeddings/langid/`)
-- Multi-backend support: GlotLID, langid, FastText, Lingua
-- LanguageIdentifier: Detect language with confidence scores
-- CorpusCleaner: Remove wrong-language, low-quality, duplicate texts
-- CorpusAligner: Fix mixed-up parallel corpora
-
-**Corpus Repair** (`bilingual_embeddings/corpus_repair/`)
-- Detector: Detect corpus quality issues (orientation, delimiters, misalignments)
-- Matcher: SOTA similarity models (LaBSE, LASER, sentence-transformers)
-- Corrector: Fix heavily mixed-up corpora
-- CorpusRepairPipeline: End-to-end repair workflow
-
-**Adversarial Alignment** (`bilingual_embeddings/alignment/adversarial/`)
-- AdversarialAligner: MUSE-style GAN training for unsupervised alignment
-- Discriminator: Neural network to distinguish source/target embeddings
-- ProcrustesRefiner: Iterative refinement after adversarial training
-- CSLSMatcher: Cross-domain similarity local scaling for better retrieval
-
-**Integration** (`bilingual_embeddings/interop/`)
-- JavaBridge: JPype-based JVM integration for Java tools (e.g., Bhaashik)
-- DjangoAPI: Generate REST API endpoints for web applications
-
-## Configuration
-
-All functionality is configured via YAML files. See `config.example.yaml` for full options.
-
-Key configuration sections:
-- `languages`: Source and target language codes
-- `data`: Corpus paths and output directories
-- `embedding`: Model type, dimensions, hyperparameters
-- `alignment`: Alignment method and parameters
-- `mapping`: Mapping method (linear, orthogonal, nonlinear, adversarial)
-- `dictionary`: Top-K, CSLS settings
-- `visualization`: t-SNE, UMAP, PCA settings
-
-Example:
 ```python
 from bilingual_embeddings import Config, EmbeddingPipeline
 
 config = Config('config.yaml')
-config.set('languages.source', 'en')
-config.set('languages.target', 'hi')
-config.set('embedding.model_type', 'fasttext')
-
 pipeline = EmbeddingPipeline(config)
 results = pipeline.run()
 ```
 
-## Common Tasks
+### Core Pipeline Flow (`bilingual_embeddings/core/pipeline.py`)
 
-### Training Language ID Models
+The central workflow trains bilingual embeddings from parallel data and produces aligned cross-lingual representations:
+
+1. **Data Loading** → `load_data()` via loaders in `data/loaders.py` (parallel, comparable, or monolingual corpora)
+2. **Embedding Training** → `train_embeddings()` via models in `models/` (Word2Vec, FastText, or Transformer)
+3. **Cross-lingual Alignment** → `align_embeddings()` via aligners/mappers in `alignment/` (maps source and target embeddings into shared space)
+4. **Dictionary Generation** → `generate_dictionary()` via `dictionary/generator.py` (bilingual lexicon induction with CSLS)
+5. **Visualization** → `visualize()` via `visualization/` (t-SNE, UMAP, PCA of aligned embeddings)
+
+The pipeline can also be run step-by-step for finer control over each stage.
+
+### Abstract Base Classes (`core/base.py`)
+
+All extension points are defined by three ABCs:
+
+| Base Class | Required Methods | Purpose |
+|------------|-----------------|---------|
+| `BaseEmbedding` | `train()`, `get_vector()`, `get_similar_words()`, `save()`, `load()` | Embedding models |
+| `BaseAligner` | `train()`, `align()`, `save()`, `load()` | Word alignment algorithms |
+| `BaseMapper` | `learn_mapping()`, `map()`, `save()`, `load()` | Cross-lingual mapping (Procrustes, adversarial, etc.) |
+
+To add a new model/aligner/mapper: inherit from the corresponding ABC, implement all required methods, register in the module's `__init__.py`.
+
+### Key Modules
+
+| Module | Purpose |
+|--------|---------|
+| `models/` | Word2Vec, FastText, Transformer embeddings (inherit `BaseEmbedding`) |
+| `alignment/` | Statistical/Neural/Hybrid word aligners + Linear/Orthogonal/NonLinear cross-lingual mappers |
+| `alignment/adversarial/` | MUSE-style unsupervised alignment without bilingual dictionaries (requires PyTorch) |
+| `dictionary/` | Bilingual dictionary induction (`generator.py`), evaluation metrics (`evaluator.py`), WordNet construction (`wordnet.py`) |
+| `langid/` | Multi-backend language ID (GlotLID, FastText, langid, Lingua) + `training/` for custom FastText models |
+| `corpus_repair/` | Clean noisy parallel corpora before embedding training (detector/matcher/corrector/DP aligner) |
+| `interop/` | Java bridge (JPype) for Bhaashik integration; Django REST API generation |
+
+### Conditional PyTorch Imports
+
+`alignment/__init__.py` conditionally imports adversarial alignment classes. Check `ADVERSARIAL_AVAILABLE` flag before using `AdversarialAligner`, `ProcrustesRefiner`, `CSLSMatcher`, or `Discriminator` (they are `None` when PyTorch is unavailable).
+
+## Two Configuration Systems
+
+**1. `Config` (YAML-based)** — Used by the main `EmbeddingPipeline`:
+```python
+config = Config('config.yaml')
+config.get('embedding.model_type')  # dot-notation access
+```
+See `config.example.yaml` for all options (languages, data, embedding, alignment, mapping, dictionary, visualization, java_interop, django_api).
+
+**2. `RepairConfig` (dict-based)** — Used by `CorpusRepairPipeline`:
+```python
+from bilingual_embeddings.corpus_repair import RepairConfig, CorpusRepairPipeline
+config = RepairConfig()
+config.set('source_lang', 'en')
+config.set('target_lang', 'hi')
+```
+These are separate systems; `RepairConfig` does not use YAML files.
+
+## CLI Architecture
+
+**Dispatcher pattern** with one top-level command and direct entry points:
 
 ```bash
-# Train custom FastText language ID model
-python examples/train_langid_model.py --data-dir ./langid_data --output ./models/my_langid.bin
-
-# Test the trained model
-python test_langid_training.py
+bilingual-embeddings <subcommand>  # Top-level dispatcher
+be-repair-corpus                   # Direct corpus repair entry point
+be-train / be-align / be-evaluate / be-clean-corpus  # Defined but NOT YET IMPLEMENTED (stubs)
 ```
 
-### Corpus Cleaning
+All entry points defined in `pyproject.toml` `[project.scripts]`, implementations in `bilingual_embeddings/cli.py` and `bilingual_embeddings/corpus_repair_cli.py`.
+
+## Corpus Repair (Data Preparation)
+
+Parallel corpora for less-resourced languages are often noisy (swapped pairs, wrong delimiters, misalignments, wrong-language lines). The repair pipeline cleans them before embedding training.
+
+### CLI Usage (`be-repair-corpus`)
 
 ```bash
-# Clean corpus with language identification
-python examples/clean_real_corpus.py \
-    --input ./corpus/mixed.txt \
-    --output ./corpus/cleaned.txt \
-    --source-lang hi \
-    --target-lang en \
-    --backend glotlid
+# Single file (langid ON by default)
+be-repair-corpus -i corpus.txt -s en -t hi
+
+# Directory (recursive, auto-discovers and pairs files by base ID)
+be-repair-corpus -d ./corpora/ -s en -t hi
+
+# Dry run (show plan without executing)
+be-repair-corpus -d ./corpora/ -s en -t hi --dry-run -v
+
+# Disable similarity, keep only langid filtering
+be-repair-corpus -i corpus.txt -s en -t hi --no-similarity
+
+# Use LASER similarity model on GPU
+be-repair-corpus -i corpus.txt -s en -t hi -m laser --device cuda
+
+# Merge multiple file pairs into single output
+be-repair-corpus -d ./corpora/ -s bho -t hin --merge
 ```
 
-### Corpus Repair
+### Directory Auto-Pairing
+
+The CLI auto-discovers and pairs files across subdirectories by matching base IDs (e.g., `10_bho.txt` pairs with `10_hin.txt`). Patterns: `corpus.lang.txt`, `corpus_lang.txt`, `corpus-lang.txt`. Built-in language aliases for Indic languages (`bho`/`bhojpuri`, `hi`/`hin`/`hindi`, `mai`/`maithili`, `mag`/`magahi`, etc.).
+
+### DP Sentence Alignment (New in 2.0)
+
+Default alignment method (`alignment_method='dp'`) supports 1:N and N:1 alignments using bilingual embeddings for scoring:
 
 ```bash
-# Repair mixed-up parallel corpus
-python examples/repair_corpus.py \
-    --source ./input/source.txt \
-    --target ./input/target.txt \
-    --output-dir ./output \
-    --matcher labse
+# With pre-trained bilingual embeddings (recommended)
+be-repair-corpus -d ./corpora/ -s bho -t hin \
+  --alignment-method dp \
+  --src-emb models/bilingual/bho-hin/fasttext.bho.bin \
+  --tgt-emb models/bilingual/bho-hin/fasttext.hi.bin \
+  --mapping-path models/bilingual/bho-hin/procrustes.bho-hi.npz \
+  --no-similarity --merge -y
+
+# With auto-downloaded FastText embeddings for bilingual scoring
+be-repair-corpus -d ./corpora/ -s bho -t hin --download-embeddings
+
+# Legacy line-by-line alignment
+be-repair-corpus -i corpus.txt -s en -t hi --alignment-method line
 ```
 
-### Adversarial Alignment (No Dictionary Required)
+### Training Bilingual Embeddings from NLLB Data
+
+NLLB parallel data (downloaded to `input/nllb-parallel/`) is used to train per-language-pair
+FastText word vectors and Procrustes mappings:
 
 ```bash
-# Requires PyTorch
-pip install -e ".[transformers]"
+# Download NLLB parallel data from OPUS
+# URLs: https://object.pouta.csc.fi/OPUS-NLLB/v1/moses/{pair}.txt.zip
+# Available: bho-hi (356k), hi-mag (328k), hi-mai (550k)
 
-# Run adversarial alignment
-python examples/adversarial_alignment.py \
-    --source-emb ./embeddings/en.vec \
-    --target-emb ./embeddings/hi.vec \
-    --output ./output/aligned
+# Train all three language pairs
+python scripts/train_bilingual_embeddings.py --all --dim 200 --epoch 5
+
+# Train a single pair
+python scripts/train_bilingual_embeddings.py --pair bho-hin
 ```
 
-## Plugin Architecture
+Models are saved to `models/bilingual/{pair}/`:
+- `fasttext.{src}.bin` — source language FastText (200-dim)
+- `fasttext.hi.bin` — target language FastText (200-dim)
+- `procrustes.{src}-hi.npz` — Procrustes mapping matrix (OrthogonalMapper format)
 
-### Adding New Embedding Models
+**FastText availability:** hi and mai have Common Crawl vectors (fasttext.cc); bho and mag do
+not — they are trained from NLLB data.
 
-1. Create file in `bilingual_embeddings/models/`
-2. Inherit from `BaseEmbedding` (defined in `bilingual_embeddings/core/base.py`)
-3. Implement required methods: `train()`, `get_vector()`, `get_vocabulary()`, `save()`, `load()`
-4. Register in `bilingual_embeddings/models/__init__.py`
+### IndicLangDetector (Rule-Based Indic Language Detection)
 
-### Adding New Alignment Methods
+In `repair_all_corpora_with_langid.py`. Standard langid tools cannot distinguish closely related Devanagari languages (Hindi, Maithili, Magahi, Bhojpuri). `IndicLangDetector` uses ~20-30 distinctive grammatical markers per language. Same interface as standard langid: `(lang_code, confidence)`. Also handles WX-to-Devanagari conversion and per-line source/target swap detection.
 
-1. Create aligner in `bilingual_embeddings/alignment/aligners.py`
-2. Inherit from `BaseAligner`
-3. Implement `train()` and `align()` methods
-4. Update pipeline to support new method
+See `CORPUS_REPAIR_GUIDE.md` for full documentation.
 
 ## Data Formats
 
-**Parallel Corpus (TSV)**:
-```
-Source sentence 1\tTarget sentence 1
-Source sentence 2\tTarget sentence 2
-```
+- **Parallel corpus**: TSV (`source\ttarget`) or JSON
+- **Alignments**: Pharaoh format (`0-0 1-1 2-2`)
+- **Dictionary**: JSON (`{"word": ["translation1", "translation2"]}`)
+- **Embeddings**: Binary, text, Pickle, HDF5
 
-**Parallel Corpus (JSON)**:
-```json
-[
-  {"source": "Hello world", "target": "नमस्ते दुनिया"},
-  {"source": "Good morning", "target": "सुप्रभात"}
-]
-```
+## Optional Dependency Groups
 
-**Word Alignments (Pharaoh format)**:
-```
-0-0 1-1 2-2
-0-1 1-0
-```
+Install specific features: `pip install -e ".[group]"` where group is one of: `transformers`, `langid`, `corpus-repair`, `nlp`, `visualization`, `data`, `java`, `django`, `dev`, `docs`, `jupyter`, `all`.
 
-**Dictionary (JSON)**:
-```json
-{
-  "hello": ["नमस्ते", "हेलो"],
-  "world": ["दुनिया", "संसार"]
-}
-```
+## Environment
 
-## Integration with External Systems
-
-### Java Integration (e.g., Bhaashik Annotation Tool)
-
-```python
-from bilingual_embeddings.interop import JavaBridge
-
-bridge = JavaBridge(config.config)
-
-# Export embeddings for Java
-bridge.export_embeddings_to_java(
-    embedding,
-    './embeddings.txt',
-    format='text'
-)
-
-# Call Java methods
-with bridge:
-    result = bridge.call_java_method('YourClass', 'yourMethod', args)
-```
-
-### Django REST API
-
-```python
-from bilingual_embeddings.interop import DjangoAPI
-
-api = DjangoAPI(config.config)
-
-# Generate Django app
-api.generate_django_app('./django_embeddings_app')
-
-# Export data for Django
-api.export_embeddings(source_emb, target_emb, './app/data')
-```
-
-API endpoints generated:
-- `GET /api/embeddings/translate/?word=hello&top_k=5`
-- `GET /api/embeddings/similar/?word=machine&language=source`
-- `POST /api/embeddings/batch-translate/`
-
-## Important Implementation Details
-
-### Adversarial Alignment
-
-The adversarial alignment module implements MUSE (Multilingual Unsupervised and Supervised Embeddings):
-- Uses GAN training: Discriminator vs. Mapping network
-- Requires PyTorch
-- Works without seed dictionaries
-- Iterative Procrustes refinement for optimal alignment
-- CSLS for better cross-domain retrieval
-
-See `ADVERSARIAL_ALIGNMENT_GUIDE.md` for detailed documentation.
-
-### Language Identification
-
-Multi-backend system with automatic fallback:
-1. GlotLID (recommended for production)
-2. FastText (good balance)
-3. langid (fast, no setup)
-4. Lingua (high precision)
-
-Custom model training supported via `bilingual_embeddings.langid.training`.
-
-See `LANGID_GUIDE.md` and `LANGID_TRAINING_GUIDE.md` for details.
-
-### Corpus Repair
-
-Handles heavily corrupted parallel corpora:
-- Detects orientation issues (reversed source/target)
-- Fixes delimiter problems
-- Repairs split/joined sentences
-- Realigns using similarity matching (LaBSE, LASER, sentence-transformers)
-
-See `CORPUS_REPAIR_GUIDE.md` for detailed documentation.
-
-## WSL2 Environment
-
-This codebase is developed on WSL2 Ubuntu with conda. The project path uses Windows paths mounted in WSL2:
-```
-/mnt/d/Dropbox/backup-and-keep/D-Drive-HP-x360-14-cd/projects/Bhaashik/BilingualEmbeddings
-```
-
-Python environment: Conda environment named `BilingualEmbeddings`
-
-## Package Building and Distribution
-
-### Build Wheel Package
-
-```bash
-# Install build tools
-pip install build twine
-
-# Build wheel and source distribution
-python -m build
-
-# Output in dist/:
-# - bilingual_embeddings-2.0.0-py3-none-any.whl
-# - bilingual_embeddings-2.0.0.tar.gz
-
-# Test the wheel
-pip install dist/bilingual_embeddings-2.0.0-py3-none-any.whl
-```
-
-### Configuration Files
-
-The project uses modern Python packaging:
-- `pyproject.toml`: Main package configuration (PEP 518/621)
-- `setup.py`: Legacy setup (backwards compatibility)
-- `environment.yml`: Conda environment specification
-- `requirements.txt`: Minimal core dependencies
-- `requirements-full.txt`: All dependencies with version pins
-- `requirements-dev.txt`: Development dependencies
-- `MANIFEST.in`: Package data inclusion rules
-
-### Version Management
-
-Version is defined in `pyproject.toml`:
-```toml
-[project]
-version = "2.0.0"
-```
-
-Update version in `pyproject.toml` when releasing.
-
-## Documentation
-
-- `README.md`: Main documentation
-- `INSTALLATION.md`: Complete installation guide
-- `QUICKSTART.md`: Quick start guide
-- `PROJECT_STRUCTURE.md`: Detailed architecture
-- `ADVERSARIAL_ALIGNMENT_GUIDE.md`: Adversarial training guide
-- `LANGID_GUIDE.md`: Language identification guide
-- `LANGID_TRAINING_GUIDE.md`: Custom model training
-- `CORPUS_REPAIR_GUIDE.md`: Corpus repair guide
-- `CONTRIBUTING.md`: Contribution guidelines
-- `config.example.yaml`: Configuration template
-- `CLAUDE.md`: This file - Development guide
+- Linux (Ubuntu) with Conda environment `BilingualEmbeddings` (Python 3.13)
+- Project path: `/data/projects/Bhaashik/BilingualEmbeddings`
+- Conda channels order matters: pytorch, conda-forge, defaults
+- Additional pip packages: `fasttext` (0.9.3), `datasets` (4.5.0)

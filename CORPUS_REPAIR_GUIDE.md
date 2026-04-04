@@ -549,6 +549,169 @@ identifier = LanguageIdentifier(backend='glotlid')  # Best accuracy
 config.set('lang_identifier', identifier.identify)
 ```
 
+## Repairing Closely Related Indic Language Corpora
+
+### The Challenge: Language Confusion
+
+Standard language identification tools (langid, GlotLID, FastText) struggle to distinguish closely related Indic languages that share:
+- **Devanagari script**: Hindi, Maithili, Magahi, Bhojpuri all use Devanagari
+- **Similar vocabulary**: 70-90% lexical overlap
+- **Shared grammar patterns**: Similar verb forms and postpositions
+
+This leads to:
+- Both languages classified as "Hindi" (hi)
+- Swapped source/target pairs undetected
+- Blocks of wrong language in output
+
+### Per-Line Orientation Fixing
+
+The pipeline now supports per-line orientation detection that checks each sentence pair individually:
+
+```python
+config = RepairConfig()
+config.set('source_lang', 'mai')
+config.set('target_lang', 'hi')
+config.set('fix_per_line_orientation', True)
+
+# Use custom Indic language detector
+from repair_all_corpora_with_langid import IndicLangDetector
+indic_detector = IndicLangDetector()
+
+pipeline = CorpusRepairPipeline(config, lang_identifier=indic_detector.identify)
+repaired = pipeline.repair(pairs)
+```
+
+This enables the `fix_orientation` method with `'mixed'` mode to check and swap individual pairs where the languages are reversed.
+
+### IndicLangDetector: Rule-Based Indic Language Detection
+
+For closely related Indic languages, we provide a specialized rule-based detector that uses distinctive grammatical markers:
+
+```python
+class IndicLangDetector:
+    """
+    Rule-based detector for Hindi, Maithili, Magahi, and Bhojpuri.
+    Uses distinctive verb endings, postpositions, and particles.
+    """
+
+    # Distinctive Maithili markers
+    MAITHILI_MARKERS = [
+        'अछि', 'छैक', 'छथि', 'छथिन', 'छलाह', 'छल', 'गेल', 'जायत',
+        'होयत', 'रहल', 'भेल', 'देलक', 'लेलक', 'कएलक', 'केलक',
+        'सँ', 'कऽ', 'केँ', 'नहि', 'तऽ', 'जखन',
+        # ... more markers
+    ]
+
+    # Distinctive Hindi markers
+    HINDI_MARKERS = [
+        'है', 'हैं', 'था', 'थे', 'थी', 'थीं', 'हुआ', 'हुई', 'हुए',
+        'गया', 'गई', 'गए', 'रहा', 'रही', 'रहे',
+        'में', 'का', 'की', 'के', 'से', 'को', 'पर', 'और',
+        'नहीं', 'अगर', 'लेकिन', 'क्योंकि',
+        # ... more markers
+    ]
+
+    # Distinctive Magahi markers
+    MAGAHI_MARKERS = [
+        'हई', 'हय', 'हउ', 'हथ', 'हलई', 'गेलई', 'रहलई',
+        'करलक', 'बोललक', 'देखलक', 'अइलक', 'गइलक',
+        'बाटे', 'खातिर',
+        # ... more markers
+    ]
+
+    # Distinctive Bhojpuri markers
+    BHOJPURI_MARKERS = [
+        'बा', 'बाड़े', 'बाड़ी', 'बानी', 'रहल', 'भइल',
+        'गइल', 'करत', 'जात', 'आवत', 'जाला', 'आइल',
+        'हमनी', 'रउआ',
+        # ... more markers
+    ]
+
+    def identify(self, text):
+        """Returns (language_code, confidence_score)"""
+        # Count markers and return dominant language
+```
+
+### Repairing Bihari Language Corpora
+
+For Hindi paired with Maithili, Magahi, or Bhojpuri, use the specialized repair script:
+
+```bash
+# Repair all three Bihari-Hindi parallel corpora
+python repair_all_corpora_with_langid.py
+```
+
+This script:
+1. Reads parallel files from `input/PV-BMM-Plain-Text/plain-text/{lang-pair}/`
+2. Converts WX notation to Devanagari (if needed)
+3. Detects and swaps incorrectly oriented pairs using `IndicLangDetector`
+4. Outputs repaired corpora to `output/PV-BMM-Plain-Text/plain-text/{lang-pair}/`
+
+**Supported language pairs:**
+- `bho-hin`: Bhojpuri-Hindi
+- `mag-hin`: Magahi-Hindi
+- `mai-hin`: Maithili-Hindi
+
+**Results from repair:**
+| Corpus | Total Pairs | Swapped Pairs Fixed | Retention |
+|--------|-------------|---------------------|-----------|
+| Bhojpuri-Hindi | 2,355 | 328 | 100% |
+| Magahi-Hindi | 1,811 | 0 | 99% |
+| Maithili-Hindi | 9,053 | 65 | 100% |
+
+### Custom Repair Script for Indic Languages
+
+You can create a custom repair script:
+
+```python
+from pathlib import Path
+
+class IndicLangDetector:
+    """Rule-based detector for Indic languages."""
+
+    MAITHILI_MARKERS = ['अछि', 'छैक', 'छथि', 'छल', 'गेल', 'भेल']
+    HINDI_MARKERS = ['है', 'हैं', 'था', 'गया', 'रहा', 'किया']
+
+    def identify(self, text):
+        if not text:
+            return ('unknown', 0.0)
+
+        mai_count = sum(1 for m in self.MAITHILI_MARKERS if m in text)
+        hi_count = sum(1 for m in self.HINDI_MARKERS if m in text)
+
+        total = mai_count + hi_count
+        if total == 0:
+            return ('unknown', 0.0)
+
+        if mai_count > hi_count:
+            return ('mai', mai_count / total)
+        else:
+            return ('hi', hi_count / total)
+
+def repair_indic_corpus(pairs, source_lang, target_lang):
+    """Fix swapped pairs in Indic language corpus."""
+    detector = IndicLangDetector()
+    fixed_pairs = []
+    swapped_count = 0
+
+    for src, tgt in pairs:
+        src_lang, src_conf = detector.identify(src)
+        tgt_lang, tgt_conf = detector.identify(tgt)
+
+        # If source has target language and target has source language
+        src_is_target = src_lang == target_lang
+        tgt_is_source = tgt_lang == source_lang
+
+        if src_is_target and tgt_is_source and src_conf > 0.5 and tgt_conf > 0.5:
+            fixed_pairs.append((tgt, src))  # Swap
+            swapped_count += 1
+        else:
+            fixed_pairs.append((src, tgt))
+
+    print(f"Fixed {swapped_count} swapped pairs")
+    return fixed_pairs
+```
+
 ## Advanced Topics
 
 ### Custom Similarity Function

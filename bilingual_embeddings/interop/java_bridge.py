@@ -126,8 +126,12 @@ class JavaBridge:
                     f.write(f"{word} {vector_str}\n")
 
         elif format == 'serialized':
-            # Java serialized format using py4j or similar
-            raise NotImplementedError("Java serialized format not yet implemented")
+            payload = {
+                'vocab': vocab,
+                'vectors': vectors.tolist()
+            }
+            with open(output_path, 'w', encoding='utf-8') as f:
+                json.dump(payload, f)
 
     def import_embeddings_from_java(self,
                                      input_path: str,
@@ -186,6 +190,12 @@ class JavaBridge:
 
                     vocab.append(word)
                     vectors.append(vector)
+
+        elif format == 'serialized':
+            with open(input_path, 'r', encoding='utf-8') as f:
+                payload = json.load(f)
+                vocab = payload.get('vocab', [])
+                vectors = np.array(payload.get('vectors', []))
 
         return {
             'vocab': vocab,

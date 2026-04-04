@@ -124,6 +124,7 @@ class NeuralAligner(BaseAligner):
         """
         super().__init__(config)
         self.embedding_dim = config.get('embedding', {}).get('dimension', 300)
+        self.translation_probs: Dict[Tuple[str, str], float] = {}
 
     def train(self,
               source_sentences: List[List[str]],
@@ -135,9 +136,11 @@ class NeuralAligner(BaseAligner):
             source_sentences: List of tokenized source sentences
             target_sentences: List of tokenized target sentences
         """
-        # Placeholder for neural alignment training
-        # Would use sequence-to-sequence model with attention
-        raise NotImplementedError("Neural alignment training not yet implemented")
+        # Fallback: bootstrap with statistical alignment probabilities as priors.
+        # This keeps the API usable even without a heavy neural backend.
+        stats_aligner = StatisticalAligner(self.config)
+        stats_aligner.train(source_sentences, target_sentences)
+        self.translation_probs = stats_aligner.translation_probs
 
     def align(self,
               source_sentence: List[str],
@@ -152,15 +155,39 @@ class NeuralAligner(BaseAligner):
         Returns:
             List of (source_idx, target_idx) alignment pairs
         """
-        raise NotImplementedError("Neural alignment not yet implemented")
+        if not self.translation_probs:
+            raise ValueError("NeuralAligner not trained. Call train() first.")
+
+        alignments = []
+
+        for src_idx, src_word in enumerate(source_sentence):
+            best_tgt_idx = -1
+            best_prob = 0.0
+
+            for tgt_idx, tgt_word in enumerate(target_sentence):
+                prob = self.translation_probs.get((src_word, tgt_word), 0.0)
+                if prob > best_prob:
+                    best_prob = prob
+                    best_tgt_idx = tgt_idx
+
+            if best_tgt_idx >= 0:
+                alignments.append((src_idx, best_tgt_idx))
+
+        return alignments
 
     def save(self, path: str) -> None:
         """Save alignment model."""
-        raise NotImplementedError("Neural alignment save not yet implemented")
+        import pickle
+
+        with open(path, 'wb') as f:
+            pickle.dump(self.translation_probs, f)
 
     def load(self, path: str) -> None:
         """Load alignment model."""
-        raise NotImplementedError("Neural alignment load not yet implemented")
+        import pickle
+
+        with open(path, 'rb') as f:
+            self.translation_probs = pickle.load(f)
 
 
 class HybridAligner(BaseAligner):

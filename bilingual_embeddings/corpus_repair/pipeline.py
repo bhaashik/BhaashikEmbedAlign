@@ -19,6 +19,11 @@ from bilingual_embeddings.corpus_repair.corrector import (
     SentenceSplitter,
     SentenceJoiner
 )
+from bilingual_embeddings.corpus_repair.sentence_aligner import (
+    DPSentenceAligner,
+    AlignmentResult,
+    split_multi_sentence_lines,
+)
 
 
 class RepairConfig:
@@ -42,6 +47,7 @@ class RepairConfig:
             # Orientation detection
             'detect_orientation': True,
             'fix_orientation': True,
+            'fix_per_line_orientation': True,  # Check and fix swapped pairs line-by-line
 
             # Noise detection and removal
             'remove_noise': True,
@@ -70,6 +76,19 @@ class RepairConfig:
 
             # Language identification (optional, injected)
             'lang_identifier': None,
+
+            # DP sentence alignment
+            'alignment_method': 'line',   # 'line' (legacy) or 'dp' (new DP aligner)
+            'gap_penalty': 0.3,
+            'merge_penalty': 0.1,
+            'split_penalty': 0.1,
+            'sentence_splitting': True,   # split multi-sentence lines before DP
+
+            # Bilingual embedding scorer
+            'bilingual_emb_src': None,    # path to source FastText .bin
+            'bilingual_emb_tgt': None,    # path to target FastText .bin
+            'bilingual_mapping_path': None,  # path to save/load Procrustes mapping
+            'download_embeddings': False,
 
             # Output settings
             'output_format': 'standard',  # standard (separate files) or combined (tsv)
@@ -149,9 +168,15 @@ class CorpusRepairPipeline:
         self.matcher = None
         self.scorer = None
 
+        # DP sentence aligner (initialized on demand)
+        self.dp_aligner = None
+        self.bilingual_scorer = None
+
         # Corrector
         self.corrector = PairCorrector(
-            lang_identifier=self.config.get('lang_identifier')
+            lang_identifier=self.config.get('lang_identifier'),
+            source_lang=self.config.get('source_lang'),
+            target_lang=self.config.get('target_lang')
         )
 
     def _init_matcher(self) -> None:
@@ -178,6 +203,100 @@ class CorpusRepairPipeline:
         except Exception as e:
             self.logger.warning(f"Could not initialize similarity matcher: {e}")
             self.matcher = None
+
+    def _init_dp_aligner(self) -> None:
+        """Initialize the DP sentence aligner with a bilingual or fallback scorer."""
+        if self.dp_aligner is not None:
+            return
+
+        scorer = self._get_or_create_scorer()
+        if scorer is None:
+            self.logger.warning(
+                "Cannot initialise DP aligner -- no scorer available. "
+                "Falling back to line-by-line alignment."
+            )
+            return
+
+        self.dp_aligner = DPSentenceAligner(
+            scorer=scorer,
+            gap_penalty=self.config.get('gap_penalty', 0.3),
+            merge_penalty=self.config.get('merge_penalty', 0.1),
+            split_penalty=self.config.get('split_penalty', 0.1),
+        )
+        self.logger.info("Initialised DP sentence aligner.")
+
+    def _get_or_create_scorer(self):
+        """Return a scorer suitable for DP alignment.
+
+        Prefers the bilingual scorer when FastText vectors are available;
+        falls back to the generic ``SimilarityScorer``.
+        """
+        # Try bilingual scorer first
+        try:
+            scorer = self._try_bilingual_scorer()
+            if scorer is not None:
+                return scorer
+        except Exception as e:
+            self.logger.warning("Bilingual scorer unavailable: %s", e)
+
+        # Fallback: use existing similarity scorer
+        if self.scorer is not None:
+            return self.scorer
+
+        if self.config.get('use_similarity_matching'):
+            self._init_matcher()
+            return self.scorer
+
+        return None
+
+    def _try_bilingual_scorer(self):
+        """Attempt to build a ``BilingualSentenceScorer``."""
+        from bilingual_embeddings.corpus_repair.bilingual_scorer import (
+            BilingualSentenceScorer,
+        )
+        from bilingual_embeddings.corpus_repair.download import (
+            ensure_fasttext_vectors,
+        )
+
+        src_lang = self.config.get('source_lang')
+        tgt_lang = self.config.get('target_lang')
+        download = self.config.get('download_embeddings', False)
+
+        src_path = ensure_fasttext_vectors(
+            src_lang,
+            emb_path=self.config.get('bilingual_emb_src'),
+            download=download,
+        )
+        tgt_path = ensure_fasttext_vectors(
+            tgt_lang,
+            emb_path=self.config.get('bilingual_emb_tgt'),
+            download=download,
+        )
+
+        if not src_path or not tgt_path:
+            return None
+
+        scorer = BilingualSentenceScorer(
+            src_lang=src_lang,
+            tgt_lang=tgt_lang,
+            src_emb_path=src_path,
+            tgt_emb_path=tgt_path,
+        )
+        scorer.load_embeddings()
+
+        # Load or train mapping
+        mapping_path = self.config.get('bilingual_mapping_path')
+        if mapping_path and Path(mapping_path).exists():
+            scorer.load_mapping(mapping_path)
+        else:
+            self.logger.info(
+                "No pre-trained mapping found -- will train on-the-fly "
+                "from parallel data during alignment."
+            )
+            # Mapping will be trained lazily when pairs are available
+
+        self.bilingual_scorer = scorer
+        return scorer
 
     def load_pairs(self, file_path: str) -> List[Tuple[str, str]]:
         """
@@ -246,7 +365,25 @@ class CorpusRepairPipeline:
                 pairs = self.corrector.fix_orientation(pairs, orientation)
                 self.logger.info("Fixed orientation")
 
-        # Step 2: Detect noise
+        # Step 1b: Per-line orientation fix (for mixed-up files even if global orientation seems normal)
+        if self.config.get('fix_per_line_orientation') and self.config.get('lang_identifier'):
+            self.logger.info("Checking per-line orientation...")
+            pairs_before = len(pairs)
+            # Force 'mixed' mode to check each pair individually
+            pairs = self.corrector.fix_orientation(
+                pairs,
+                'mixed',
+                source_lang=self.config.get('source_lang'),
+                target_lang=self.config.get('target_lang')
+            )
+            self.stats['per_line_orientation_fixed'] = True
+            self.logger.info(f"Per-line orientation check complete")
+
+        # Step 2: DP sentence alignment (replaces simple zip + greedy matching)
+        if self.config.get('alignment_method') == 'dp':
+            pairs = self._run_dp_alignment(pairs)
+
+        # Step 3: Detect noise
         if self.config.get('remove_noise'):
             noise_indices = self.noise_detector.detect_noise(pairs)
 
@@ -261,7 +398,7 @@ class CorpusRepairPipeline:
             pairs = self.corrector.remove_noise(pairs, noise_indices)
             self.stats['after_noise_removal'] = len(pairs)
 
-        # Step 3: Detect missing translations
+        # Step 4: Detect missing translations
         if self.config.get('detect_missing') and self.config.get('lang_identifier'):
             missing_indices = self.noise_detector.detect_missing_translations(
                 pairs,
@@ -275,7 +412,7 @@ class CorpusRepairPipeline:
                 pairs = self.corrector.fix_missing_translations(pairs, missing_indices)
                 self.stats['after_missing_removal'] = len(pairs)
 
-        # Step 4: Fix splits and joins
+        # Step 5: Fix splits and joins
         if self.config.get('fix_splits') or self.config.get('fix_joins'):
             source_texts = [src for src, _ in pairs]
             target_texts = [tgt for _, tgt in pairs]
@@ -302,8 +439,10 @@ class CorpusRepairPipeline:
 
                 self.stats['after_split_join_fix'] = len(pairs)
 
-        # Step 5: Realign using similarity matching
-        if self.config.get('realign_pairs') and self.config.get('use_similarity_matching'):
+        # Step 6: Realign using similarity matching (skipped if DP was used)
+        if (self.config.get('realign_pairs')
+                and self.config.get('use_similarity_matching')
+                and self.config.get('alignment_method') != 'dp'):
             if self.matcher is None:
                 self._init_matcher()
 
@@ -321,6 +460,76 @@ class CorpusRepairPipeline:
         self.stats['final_pairs'] = len(pairs)
 
         return pairs
+
+    def _run_dp_alignment(
+        self, pairs: List[Tuple[str, str]]
+    ) -> List[Tuple[str, str]]:
+        """Run DP sentence alignment on the current pairs.
+
+        Includes optional sentence splitting and block-reversal detection.
+        """
+        self.logger.info("Running DP sentence alignment ...")
+        self._init_dp_aligner()
+
+        if self.dp_aligner is None:
+            self.logger.warning(
+                "DP aligner not available -- keeping original pairs."
+            )
+            return pairs
+
+        src_sents = [src for src, _ in pairs]
+        tgt_sents = [tgt for _, tgt in pairs]
+
+        # Optional: sentence splitting
+        if self.config.get('sentence_splitting'):
+            src_sents = split_multi_sentence_lines(src_sents)
+            tgt_sents = split_multi_sentence_lines(tgt_sents)
+            self.logger.info(
+                "After sentence splitting: %d src, %d tgt sentences.",
+                len(src_sents), len(tgt_sents),
+            )
+            self.stats['src_after_splitting'] = len(src_sents)
+            self.stats['tgt_after_splitting'] = len(tgt_sents)
+
+        # Train bilingual mapping on-the-fly if needed
+        if (self.bilingual_scorer is not None
+                and self.bilingual_scorer.mapper is None
+                and pairs):
+            self.logger.info(
+                "Training bilingual mapping on %d parallel pairs ...",
+                len(pairs),
+            )
+            self.bilingual_scorer.train_mapping(pairs)
+
+            # Persist mapping for reuse
+            mapping_path = self.config.get('bilingual_mapping_path')
+            if mapping_path:
+                self.bilingual_scorer.save_mapping(mapping_path)
+
+        # Run DP alignment
+        result: AlignmentResult = self.dp_aligner.align(src_sents, tgt_sents)
+
+        self.stats['dp_aligned_pairs'] = result.n_aligned
+        self.stats['dp_unmatched_source'] = len(result.unmatched_source)
+        self.stats['dp_unmatched_target'] = len(result.unmatched_target)
+        self.stats['dp_reversed_blocks'] = result.reversed_blocks
+
+        if result.confidence_scores:
+            self.stats['dp_avg_confidence'] = round(
+                sum(result.confidence_scores) / len(result.confidence_scores), 4
+            )
+
+        self.logger.info(
+            "DP alignment: %d pairs (avg confidence %.3f), "
+            "%d unmatched src, %d unmatched tgt, %d reversed blocks.",
+            result.n_aligned,
+            self.stats.get('dp_avg_confidence', 0),
+            len(result.unmatched_source),
+            len(result.unmatched_target),
+            result.reversed_blocks,
+        )
+
+        return result.pairs
 
     def repair_file(self,
                     input_path: str,

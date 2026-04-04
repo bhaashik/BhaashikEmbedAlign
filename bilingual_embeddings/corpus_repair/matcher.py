@@ -16,20 +16,25 @@ class SimilarityScorer:
     def __init__(self,
                  model_type: str = 'labse',
                  model_name: Optional[str] = None,
-                 device: str = 'cpu'):
+                 device: str = 'cpu',
+                 bilingual_scorer=None):
         """
         Initialize similarity scorer.
 
         Args:
-            model_type: Type of model (labse, laser, sentence-transformers, fasttext)
+            model_type: Type of model (labse, laser, sentence-transformers,
+                fasttext, bilingual)
             model_name: Specific model name
             device: Device to use (cpu, cuda)
+            bilingual_scorer: Pre-configured ``BilingualSentenceScorer``
+                instance (used when *model_type* is ``'bilingual'``).
         """
         self.model_type = model_type.lower()
         self.model_name = model_name
         self.device = device
         self.model = None
         self.tokenizer = None
+        self.bilingual_scorer = bilingual_scorer
         self.logger = logging.getLogger(__name__)
 
         self._load_model()
@@ -48,6 +53,9 @@ class SimilarityScorer:
 
         elif self.model_type == 'fasttext':
             self._load_fasttext()
+
+        elif self.model_type == 'bilingual':
+            self._load_bilingual()
 
         else:
             raise ValueError(f"Unknown model type: {self.model_type}")
@@ -96,8 +104,29 @@ class SimilarityScorer:
 
     def _load_fasttext(self) -> None:
         """Load FastText model."""
-        # Placeholder for FastText-based similarity
-        self.logger.warning("FastText similarity is basic - use LaBSE or LASER for better results")
+        try:
+            import fasttext
+        except ImportError:
+            raise ImportError("fasttext required. Install with: pip install fasttext")
+
+        model_name = self.model_name or 'lid.176.bin'
+        model_path = Path(model_name)
+        if not model_path.exists():
+            raise FileNotFoundError(f"FastText model not found at {model_path}. "
+                                    "Provide a valid model_name path.")
+
+        self.model = fasttext.load_model(str(model_path))
+        self.logger.info(f"Loaded FastText model from {model_path}")
+
+    def _load_bilingual(self) -> None:
+        """Load bilingual scorer (pre-configured BilingualSentenceScorer)."""
+        if self.bilingual_scorer is None:
+            raise ValueError(
+                "bilingual model_type requires a BilingualSentenceScorer "
+                "instance passed via bilingual_scorer parameter."
+            )
+        self.model = self.bilingual_scorer
+        self.logger.info("Loaded bilingual sentence scorer")
 
     def encode(self, texts: List[str]) -> np.ndarray:
         """
@@ -119,7 +148,10 @@ class SimilarityScorer:
             return self._encode_sentence_transformers(texts)
 
         elif self.model_type == 'fasttext':
-            raise NotImplementedError("FastText encoding not implemented")
+            return self._encode_fasttext(texts)
+
+        elif self.model_type == 'bilingual':
+            return self._encode_bilingual(texts)
 
     def _encode_labse(self, texts: List[str]) -> np.ndarray:
         """Encode with LaBSE."""
@@ -149,6 +181,14 @@ class SimilarityScorer:
         """Encode with sentence-transformers."""
         return self.model.encode(texts, convert_to_numpy=True)
 
+    def _encode_fasttext(self, texts: List[str]) -> np.ndarray:
+        """Encode with FastText sentence vectors (average of word vectors)."""
+        return np.array([self.model.get_sentence_vector(text) for text in texts])
+
+    def _encode_bilingual(self, texts: List[str]) -> np.ndarray:
+        """Encode with BilingualSentenceScorer (source language assumed)."""
+        return self.bilingual_scorer.encode_sentences(texts, lang='src')
+
     def compute_similarity(self, text1: str, text2: str) -> float:
         """
         Compute similarity between two texts.
@@ -175,12 +215,16 @@ class SimilarityScorer:
         Compute similarity matrix between two lists of texts.
 
         Args:
-            texts1: First list of texts
-            texts2: Second list of texts
+            texts1: First list of texts (source)
+            texts2: Second list of texts (target)
 
         Returns:
             Similarity matrix (len(texts1) x len(texts2))
         """
+        # Bilingual scorer encodes src/tgt separately in different spaces
+        if self.model_type == 'bilingual' and self.bilingual_scorer is not None:
+            return self.bilingual_scorer.compute_similarity_matrix(texts1, texts2)
+
         emb1 = self.encode(texts1)
         emb2 = self.encode(texts2)
 

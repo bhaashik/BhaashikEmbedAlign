@@ -138,6 +138,8 @@ class NonLinearMapper(BaseMapper):
 
         input_dim = source_embeddings.shape[1]
         output_dim = target_embeddings.shape[1]
+        self.input_dim = input_dim
+        self.output_dim = output_dim
 
         # Define neural network
         class MappingNetwork(nn.Module):
@@ -196,7 +198,13 @@ class NonLinearMapper(BaseMapper):
             raise ImportError("PyTorch required. Install with: pip install torch")
 
         if self.model:
-            torch.save(self.model.state_dict(), path)
+            payload = {
+                'state_dict': self.model.state_dict(),
+                'input_dim': getattr(self, 'input_dim', None),
+                'output_dim': getattr(self, 'output_dim', None),
+                'hidden_dim': self.hidden_dim
+            }
+            torch.save(payload, path)
 
     def load(self, path: str) -> None:
         """Load neural network model."""
@@ -206,6 +214,30 @@ class NonLinearMapper(BaseMapper):
         except ImportError:
             raise ImportError("PyTorch required. Install with: pip install torch")
 
-        # Need to reconstruct the network architecture
-        # This is a limitation of the current implementation
-        raise NotImplementedError("Loading non-linear mapper requires architecture information")
+        checkpoint = torch.load(path, map_location='cpu')
+        input_dim = checkpoint.get('input_dim')
+        output_dim = checkpoint.get('output_dim')
+        hidden_dim = checkpoint.get('hidden_dim', self.hidden_dim)
+
+        if input_dim is None or output_dim is None:
+            raise ValueError("Saved mapping is missing dimension metadata; cannot load.")
+
+        class MappingNetwork(nn.Module):
+            def __init__(self, in_dim, hid_dim, out_dim):
+                super().__init__()
+                self.network = nn.Sequential(
+                    nn.Linear(in_dim, hid_dim),
+                    nn.ReLU(),
+                    nn.Linear(hid_dim, hid_dim),
+                    nn.ReLU(),
+                    nn.Linear(hid_dim, out_dim)
+                )
+
+            def forward(self, x):
+                return self.network(x)
+
+        self.model = MappingNetwork(input_dim, hidden_dim, output_dim)
+        self.model.load_state_dict(checkpoint['state_dict'])
+        self.model.eval()
+        self.input_dim = input_dim
+        self.output_dim = output_dim

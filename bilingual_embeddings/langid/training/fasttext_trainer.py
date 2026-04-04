@@ -41,6 +41,7 @@ class FastTextLangIDTrainer:
         self.model_path = model_path
         self.verbose = verbose
         self.model = None
+        self.last_training_file: Optional[str] = None
 
         # Check for fasttext installation
         self._check_fasttext()
@@ -186,6 +187,7 @@ class FastTextLangIDTrainer:
         if self.verbose:
             logger.info(f"✓ Model saved to: {model_output}")
 
+        self.last_training_file = training_file
         self.model_path = model_output
         return model_output
 
@@ -214,9 +216,12 @@ class FastTextLangIDTrainer:
             Path to fine-tuned model
         """
         if not self.use_python_api:
-            raise NotImplementedError(
-                "Incremental training requires fastText Python API. "
-                "Install with: pip install fasttext"
+            logger.warning("Python API not available; retraining from scratch on new data.")
+            return self.train(
+                training_file=new_training_file,
+                model_output=output_model,
+                epoch=epochs,
+                lr=lr
             )
 
         logger.info(f"Fine-tuning model from: {base_model}")
@@ -259,12 +264,27 @@ class FastTextLangIDTrainer:
             raise ValueError("No model loaded. Train or load a model first.")
 
         if not self.use_python_api:
-            raise NotImplementedError("Prediction requires Python API")
+            with tempfile.NamedTemporaryFile(mode='w+', delete=False) as tmp:
+                tmp.write(text.strip().replace('\n', ' ') + '\n')
+                tmp_path = tmp.name
 
-        # Predict
+            cmd = ['fasttext', 'predict-prob', self.model_path, tmp_path, str(k)]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            Path(tmp_path).unlink(missing_ok=True)
+
+            if result.returncode != 0:
+                raise RuntimeError(f"FastText prediction failed: {result.stderr}")
+
+            outputs = result.stdout.strip().split('\n')
+            if not outputs or not outputs[0]:
+                return []
+
+            parts = outputs[0].split()
+            pairs = list(zip(parts[0::2], parts[1::2]))
+            return [(label.replace('__label__', ''), float(prob)) for label, prob in pairs]
+
         labels, probs = self.model.predict(text, k=k, threshold=threshold)
 
-        # Clean labels (remove __label__ prefix)
         results = []
         for label, prob in zip(labels, probs):
             lang = label.replace('__label__', '')
@@ -372,7 +392,33 @@ class FastTextLangIDTrainer:
             raise ValueError("No model loaded")
 
         if not self.use_python_api:
-            raise NotImplementedError("Quantization requires Python API")
+            if not self.last_training_file:
+                raise ValueError("Quantization via CLI requires training data; set last_training_file.")
+
+            logger.info("Quantizing model with fastText CLI...")
+            output_prefix = output_model.replace('.bin', '').replace('.ftz', '')
+            cmd = [
+                'fasttext', 'quantize',
+                '-input', self.last_training_file,
+                '-output', output_prefix
+            ]
+            if qnorm:
+                cmd.append('-qnorm')
+            if retrain:
+                cmd.append('-retrain')
+            if cutoff:
+                cmd.extend(['-cutoff', str(cutoff)])
+
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            if result.returncode != 0:
+                logger.error(f"Quantization failed: {result.stderr}")
+                raise RuntimeError("FastText quantization failed")
+
+            output_path = f"{output_prefix}.ftz"
+            self.model_path = output_path
+            if self.verbose:
+                logger.info(f"✓ Quantized model saved to: {output_path}")
+            return output_path
 
         logger.info("Quantizing model...")
 

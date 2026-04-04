@@ -29,6 +29,13 @@ from bilingual_embeddings.corpus_repair.pipeline import (
     CorpusRepairPipeline,
     RepairConfig
 )
+from bilingual_embeddings.corpus_repair.sentence_aligner import (
+    DPSentenceAligner,
+    AlignmentResult,
+)
+from bilingual_embeddings.corpus_repair.bilingual_scorer import (
+    BilingualSentenceScorer,
+)
 
 __all__ = [
     "OrientationDetector",
@@ -40,5 +47,8 @@ __all__ = [
     "SentenceSplitter",
     "SentenceJoiner",
     "CorpusRepairPipeline",
-    "RepairConfig"
+    "RepairConfig",
+    "DPSentenceAligner",
+    "AlignmentResult",
+    "BilingualSentenceScorer",
 ]

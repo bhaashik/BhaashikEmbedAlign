@@ -161,27 +161,37 @@ class PairCorrector:
 
     def __init__(self,
                  matcher: Optional[Any] = None,
-                 lang_identifier: Optional[Any] = None):
+                 lang_identifier: Optional[Any] = None,
+                 source_lang: Optional[str] = None,
+                 target_lang: Optional[str] = None):
         """
         Initialize pair corrector.
 
         Args:
             matcher: SentenceMatcher instance
-            lang_identifier: Language identification function
+            lang_identifier: Language identification function (text -> (lang, confidence))
+            source_lang: Expected source language code (e.g., 'hi', 'en')
+            target_lang: Expected target language code (e.g., 'mai', 'bho')
         """
         self.matcher = matcher
         self.lang_identifier = lang_identifier
+        self.source_lang = source_lang
+        self.target_lang = target_lang
         self.logger = logging.getLogger(__name__)
 
     def fix_orientation(self,
                         pairs: List[Tuple[str, str]],
-                        orientation: str) -> List[Tuple[str, str]]:
+                        orientation: str,
+                        source_lang: Optional[str] = None,
+                        target_lang: Optional[str] = None) -> List[Tuple[str, str]]:
         """
         Fix pair orientation.
 
         Args:
             pairs: List of pairs
             orientation: 'normal', 'reversed', or 'mixed'
+            source_lang: Expected source language (overrides instance setting)
+            target_lang: Expected target language (overrides instance setting)
 
         Returns:
             List of correctly oriented pairs
@@ -198,19 +208,90 @@ class PairCorrector:
                 self.logger.warning("Cannot fix mixed orientation without lang_identifier")
                 return pairs
 
+            # Use provided languages or fall back to instance settings
+            expected_src = source_lang or self.source_lang
+            expected_tgt = target_lang or self.target_lang
+
+            if not expected_src or not expected_tgt:
+                self.logger.warning("Cannot fix mixed orientation without expected source/target languages")
+                return pairs
+
             fixed = []
+            swapped_count = 0
+            confidence_threshold = 0.5
+
             for src, tgt in pairs:
-                src_lang, _ = self.lang_identifier(src)
-                tgt_lang, _ = self.lang_identifier(tgt)
+                src_lang, src_conf = self.lang_identifier(src)
+                tgt_lang, tgt_conf = self.lang_identifier(tgt)
 
-                # Determine correct order based on detected languages
-                # This requires knowing expected source/target languages
-                # For now, keep as is
-                fixed.append((src, tgt))
+                # Check if languages are in correct order
+                src_is_expected_src = self._lang_matches(src_lang, expected_src)
+                tgt_is_expected_tgt = self._lang_matches(tgt_lang, expected_tgt)
+                src_is_expected_tgt = self._lang_matches(src_lang, expected_tgt)
+                tgt_is_expected_src = self._lang_matches(tgt_lang, expected_src)
 
+                # If source has target language and target has source language, swap
+                if (src_is_expected_tgt and tgt_is_expected_src and
+                    src_conf > confidence_threshold and tgt_conf > confidence_threshold):
+                    fixed.append((tgt, src))
+                    swapped_count += 1
+                # If already in correct order or uncertain, keep as is
+                else:
+                    fixed.append((src, tgt))
+
+            self.logger.info(f"Fixed mixed orientation: swapped {swapped_count}/{len(pairs)} pairs")
             return fixed
 
         return pairs
+
+    def _lang_matches(self, detected_lang: str, expected_lang: str) -> bool:
+        """
+        Check if detected language matches expected language.
+
+        Handles language code variations (e.g., 'hin' vs 'hi', 'mai' vs 'mait').
+        Also groups related languages that may be confused by detectors.
+
+        Args:
+            detected_lang: Detected language code
+            expected_lang: Expected language code
+
+        Returns:
+            True if languages match
+        """
+        if not detected_lang or not expected_lang:
+            return False
+
+        detected_lang = detected_lang.lower()
+        expected_lang = expected_lang.lower()
+
+        # Direct match
+        if detected_lang == expected_lang:
+            return True
+
+        # Prefix match (hi matches hin, mai matches mait)
+        if detected_lang.startswith(expected_lang) or expected_lang.startswith(detected_lang):
+            return True
+
+        # Language code mappings/aliases
+        lang_aliases = {
+            'hi': ['hin', 'hindi'],
+            'hin': ['hi', 'hindi'],
+            'mai': ['mait', 'maithili'],
+            'mag': ['magahi', 'magadhi'],
+            'bho': ['bhojpuri', 'bhoj'],
+            'en': ['eng', 'english'],
+        }
+
+        expected_aliases = lang_aliases.get(expected_lang, [expected_lang])
+        if detected_lang in expected_aliases:
+            return True
+
+        # Check reverse
+        detected_aliases = lang_aliases.get(detected_lang, [])
+        if expected_lang in detected_aliases:
+            return True
+
+        return False
 
     def remove_noise(self,
                      pairs: List[Tuple[str, str]],

@@ -42,6 +42,17 @@ ENV/
 # Data and outputs
 data/
 output/
+
+# Large corpus data (not tracked — too large for Git)
+input/nllb-parallel/
+input/Hindi-Treebank/
+input/PV-BMM-Plain-Text/
+
+# Nested project copy
+BilingualEmbeddings/
+
+# AI/MCP config
+.ai/
 *.bin
 *.vec
 *.model
