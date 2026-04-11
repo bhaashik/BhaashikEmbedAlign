@@ -34,7 +34,7 @@ mypy bilingual_embeddings/    # Type check
 
 ## Architecture Overview
 
-Version 2.0.0 (defined in `pyproject.toml`; note `__init__.py` still says 0.1.0). Python 3.8-3.12 supported; conda environment pins Python 3.10.
+Version 2.1.0 (defined in `pyproject.toml`; note `__init__.py` still says 0.1.0). Python 3.8-3.12 supported; conda environment pins Python 3.10.
 
 ### Main Entry Points
 
@@ -76,6 +76,7 @@ To add a new model/aligner/mapper: inherit from the corresponding ABC, implement
 |--------|---------|
 | `models/` | Word2Vec, FastText, Transformer embeddings (inherit `BaseEmbedding`) |
 | `alignment/` | Statistical/Neural/Hybrid word aligners + Linear/Orthogonal/NonLinear cross-lingual mappers |
+| `alignment/word_aligner.py` | `AwesomeAligner` — neural word alignment via fine-tuned mBERT (`aneuraz/awesome-align-with-co`); no separate `awesome-align` pip package needed |
 | `alignment/adversarial/` | MUSE-style unsupervised alignment without bilingual dictionaries (requires PyTorch) |
 | `dictionary/` | Bilingual dictionary induction (`generator.py`), evaluation metrics (`evaluator.py`), WordNet construction (`wordnet.py`) |
 | `langid/` | Multi-backend language ID (GlotLID, FastText, langid, Lingua) + `training/` for custom FastText models |
@@ -110,11 +111,49 @@ These are separate systems; `RepairConfig` does not use YAML files.
 
 ```bash
 bilingual-embeddings <subcommand>  # Top-level dispatcher
-be-repair-corpus                   # Direct corpus repair entry point
+be-repair-corpus                   # Corpus repair
+be-langid                          # Language identification per line
+be-similarity                      # Bilingual sentence-pair similarity (LaBSE or FastText+Procrustes)
+be-word-align                      # Neural word alignment (awesome-align / mBERT)
 be-train / be-align / be-evaluate / be-clean-corpus  # Defined but NOT YET IMPLEMENTED (stubs)
 ```
 
-All entry points defined in `pyproject.toml` `[project.scripts]`, implementations in `bilingual_embeddings/cli.py` and `bilingual_embeddings/corpus_repair_cli.py`.
+All entry points defined in `pyproject.toml` `[project.scripts]`. Implementations:
+- `bilingual_embeddings/cli.py` — dispatcher + stub functions
+- `bilingual_embeddings/corpus_repair_cli.py` — corpus repair
+- `bilingual_embeddings/langid_cli.py` — `be-langid`
+- `bilingual_embeddings/similarity_cli.py` — `be-similarity`
+- `bilingual_embeddings/word_align_cli.py` — `be-word-align`
+
+### New CLI Tools (v2.1)
+
+**`be-langid`** — identifies language of each line; backends: `langid` (default), `fasttext`, `lingua`, `glotlid`, `indic` (rule-based for Devanagari languages). Outputs TSV/JSON/plain; supports `--filter-lang` / `--keep-only` filtering.
+
+```bash
+be-langid --input corpus.txt --backend indic --src-lang mai --tgt-lang hin
+be-langid --input corpus.txt --filter-lang hi --threshold 0.8 --keep-only
+```
+
+**`be-similarity`** — computes cosine similarity for parallel sentence pairs:
+- `--model labse` (default): LaBSE via sentence-transformers, GPU-recommended
+- `--model bilingual`: project's own FastText + Procrustes mapping (faster, no GPU)
+
+```bash
+be-similarity --src src.txt --tgt tgt.txt --model labse --device cuda --threshold 0.5 --stats
+be-similarity --src src.txt --tgt tgt.txt --model bilingual \
+  --src-emb models/bilingual/mai-hin/fasttext.mai.bin \
+  --tgt-emb models/bilingual/mai-hin/fasttext.hi.bin \
+  --mapping models/bilingual/mai-hin/procrustes.mai-hi.npz
+```
+
+**`be-word-align`** — neural word alignment via `AwesomeAligner` (mBERT cross-attention). Input must be **pre-tokenized** (whitespace-split). Outputs Pharaoh format (`0-0 1-2`) or TSV.
+
+```bash
+be-word-align --src src.txt --tgt tgt.txt --device cuda --method inter
+be-word-align --src src.txt --tgt tgt.txt --format tsv --output alignments.tsv
+```
+
+`AwesomeAligner` (`alignment/word_aligner.py`) uses attention from layer 8 of mBERT by default. Methods: `inter` (intersection of fwd+bwd argmax, higher precision) or `argmax` (fwd only, every source word aligned). Inherits `BaseAligner`.
 
 ## Corpus Repair (Data Preparation)
 
@@ -206,7 +245,9 @@ See `CORPUS_REPAIR_GUIDE.md` for full documentation.
 
 ## Optional Dependency Groups
 
-Install specific features: `pip install -e ".[group]"` where group is one of: `transformers`, `langid`, `corpus-repair`, `nlp`, `visualization`, `data`, `java`, `django`, `dev`, `docs`, `jupyter`, `all`.
+Install specific features: `pip install -e ".[group]"` where group is one of: `transformers`, `word-align`, `langid`, `corpus-repair`, `nlp`, `visualization`, `data`, `java`, `django`, `dev`, `docs`, `jupyter`, `all`.
+
+The `word-align` group installs `transformers`, `torch`, and `accelerate` (same as `transformers` minus sentencepiece/huggingface_hub).
 
 ## Environment
 
