@@ -1,0 +1,186 @@
+# BilingualEmbeddings — pipeline config for GTX 1070 laptop
+# ─────────────────────────────────────────────────────────────────────────────
+# Hardware:   NVIDIA GTX 1070 (Pascal, Compute Capability 6.1), 8 GB VRAM
+# OS:         Linux (Ubuntu) or Windows 11 + WSL2
+# CUDA:       11.8
+# Python:     3.10  (conda env BilingualEmbeddings)
+# Precision:  FP16 — Pascal has no BF16 support
+#
+# Copy to config.yaml and adjust paths.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Language configuration
+languages:
+  source: bho   # Bhojpuri
+  target: hin   # Hindi
+
+# Data paths
+data:
+  parallel_corpus_path: ./input/nllb-parallel/bho-hi
+  comparable_corpus_path: null
+  monolingual_corpus_path:
+    source: null
+    target: null
+  alignment_path: null
+  output_dir: ./output
+
+# ── GPU / hardware configuration ─────────────────────────────────────────────
+gpu:
+  # Device: set to "cuda" to enable GPU acceleration
+  device: cuda                    # cuda | cpu
+
+  # Hardware profile (informational — used by notebooks and scripts)
+  hardware:
+    name: "GTX 1070"
+    architecture: pascal
+    compute_capability: "6.1"     # CC 6.1 — Pascal
+    vram_gb: 8
+    cuda_version: "11.8"          # pytorch-cuda=11.8 in environment-laptop-gtx1070.yml
+    tensor_cores: false
+    bf16_support: false           # NEVER enable BF16 on Pascal — will silently fall back
+    fp16_support: true            # FP16 works; no hardware matmul acceleration on Pascal
+
+  # ── Precision ──────────────────────────────────────────────────────────────
+  # Use FP16 for inference AMP. Do NOT use BF16 on Pascal.
+  # In PyTorch:  torch.cuda.amp.autocast(dtype=torch.float16)
+  amp_dtype: float16              # float32 | float16  (not bfloat16 on CC < 8.0)
+  amp_enabled: true               # wrap inference in autocast for 1.5–2× speedup
+
+  # ── Batch sizes (tuned for 8 GB VRAM) ─────────────────────────────────────
+  # Reduce further if you see CUDA out-of-memory errors.
+  batch_sizes:
+    word_alignment: 8             # AwesomeAligner (mBERT ~700 MB loaded model)
+    sentence_similarity_labse: 16 # LaBSE via sentence-transformers (~400 MB)
+    sentence_similarity_bilingual: 128  # FastText+Procrustes (CPU; no VRAM limit)
+    adversarial_training: 16      # AdversarialAligner discriminator batch
+    fasttext_training: null       # FastText trains on CPU — no GPU batch size
+
+  # ── Memory management ──────────────────────────────────────────────────────
+  empty_cache_between_batches: true   # torch.cuda.empty_cache() between large batches
+  gradient_checkpointing: true        # saves ~40% VRAM during fine-tuning at ~20% speed cost
+  max_split_size_mb: 512              # PYTORCH_CUDA_ALLOC_CONF max_split_size_mb
+
+# ── Embedding configuration ───────────────────────────────────────────────────
+embedding:
+  model_type: fasttext              # word2vec | fasttext | transformer
+  dimension: 200                    # 200-dim FastText matches NLLB-trained models
+  min_count: 2
+  window: 5
+  algorithm: skipgram
+  min_n: 3
+  max_n: 6
+  # Transformer embeddings — use only for inference, not training, on GTX 1070
+  model_name: bert-base-multilingual-cased
+  pooling: mean
+
+# ── Alignment configuration ───────────────────────────────────────────────────
+alignment:
+  # For token-level word alignment, AwesomeAligner is the primary method.
+  # See bilingual_embeddings/alignment/word_aligner.py
+  method: neural                  # statistical | neural | hybrid
+  use_supervised: false
+  seed_dictionary_path: null
+  num_iterations: 5
+  # AwesomeAligner settings
+  word_aligner:
+    model: aneuraz/awesome-align-with-co
+    device: cuda
+    method: inter                 # inter | argmax
+    layer: 8
+    threshold: 0.001
+    batch_size: 8                 # ≤ 8 on GTX 1070 (8 GB VRAM)
+
+# ── Cross-lingual mapping ─────────────────────────────────────────────────────
+mapping:
+  method: orthogonal              # linear | orthogonal | nonlinear | adversarial
+  learn_rate: 0.001
+  epochs: 100
+  hidden_dim: 512
+
+  # ── Adversarial mapping (MUSE-style) ────────────────────────────────────────
+  # AdversarialAligner trains on embedding spaces, not sentence pairs.
+  # Runs on GPU; batch_size reduced to 16 for 8 GB VRAM.
+  adversarial:
+    enabled: false                # enable with: mapping.method = adversarial
+    n_epochs: 5
+    epoch_size: 500000            # halved from 1M — faster iteration on laptop
+    batch_size: 16                # 32 on Titan V → 16 on GTX 1070
+    dis_steps: 5
+    device: cuda                  # uses GPU
+    # Discriminator
+    dis_layers: 2
+    dis_hidden_dim: 2048
+    dis_dropout: 0.0
+    dis_input_dropout: 0.1
+    dis_smooth: 0.1
+    dis_clip_weights: 0.0
+    dis_most_frequent: 75000
+    # Optimizers
+    map_optimizer: "sgd,lr=0.1"
+    dis_optimizer: "sgd,lr=0.1"
+    lr_decay: 0.98
+    min_lr: 1.0e-6
+    lr_shrink: 0.5
+    map_beta: 0.001
+    map_id_init: true
+    # Procrustes refinement
+    n_refinement: 5
+    dico_method: csls_knn_10
+    dico_build: S2T
+    dico_threshold: 0.0
+    dico_max_rank: 15000
+
+# ── Dictionary generation ─────────────────────────────────────────────────────
+dictionary:
+  top_k: 10
+  similarity_threshold: 0.0
+  use_csls: true
+
+# ── Sentence similarity (be-similarity) ──────────────────────────────────────
+similarity:
+  model: bilingual                # labse | bilingual
+  # LaBSE on GTX 1070: batch_size=16, device=cuda — works fine at ~80 pairs/sec
+  labse_batch_size: 16
+  labse_device: cuda
+  # Bilingual (FastText+Procrustes): CPU, no VRAM constraint
+  bilingual_batch_size: 512
+
+# ── Language identification (be-langid) ──────────────────────────────────────
+langid:
+  backend: indic                  # langid | fasttext | lingua | glotlid | indic
+  threshold: 0.6
+  # indic backend: rule-based Devanagari marker detector (no GPU needed)
+
+# ── Corpus repair ─────────────────────────────────────────────────────────────
+corpus_repair:
+  alignment_method: dp            # dp | line
+  # Similarity scoring during repair: use bilingual (CPU) not LaBSE (GPU)
+  # to avoid VRAM pressure during the DP alignment pass.
+  similarity_model: bilingual     # bilingual | labse | none
+  src_emb: models/bilingual/bho-hin/fasttext.bho.bin
+  tgt_emb: models/bilingual/bho-hin/fasttext.hi.bin
+  mapping_path: models/bilingual/bho-hin/procrustes.bho-hi.npz
+  gap_penalty: 0.3
+  merge_penalty: 0.1
+  split_penalty: 0.1
+
+# ── Visualization ─────────────────────────────────────────────────────────────
+visualization:
+  method: tsne                    # tsne | umap | pca
+  perplexity: 30
+  n_components: 2
+
+# ── Java interoperability (Bhaashik) ─────────────────────────────────────────
+java_interop:
+  enabled: false
+  java_home: null
+  classpath: ./java/lib/*
+  bridge_class: org.bhaashik.embeddings.Bridge
+  aligner_class: org.bhaashik.aligner.Aligner
+
+# ── Django REST API ───────────────────────────────────────────────────────────
+django_api:
+  enabled: false
+  host: localhost
+  port: 8000
+  export_format: json

@@ -46,7 +46,7 @@ def code(source: str, prefix: str = "cd") -> dict:
 
 def notebook(cells: list, setting: str) -> dict:
     is_colab = setting.startswith("colab")
-    is_gpu = setting.endswith("gpu")
+    is_gpu = "gpu" in setting
     meta: dict = {
         "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
         "language_info": {
@@ -104,6 +104,50 @@ PAPERS = """\
 | fast_align | Log-linear alignment model | [GitHub](https://github.com/clab/fast_align) |
 | BilingualEmbeddings | This project | [GitHub](https://github.com/bhaashik/BilingualEmbeddings) |
 """
+
+# ─────────────────────────────────────────────────────────────────────────────
+# GPU hardware profiles
+# ─────────────────────────────────────────────────────────────────────────────
+
+GPU_PROFILES = {
+    "colab_gpu": {
+        "name": "Colab T4 (Turing, CC 7.5)",
+        "cc": (7, 5),
+        "vram_gb": 15,
+        "cuda_version": "12.x",
+        "batch_awesome": 16,    # AwesomeAligner safe batch on T4
+        "batch_labse": 32,      # LaBSE safe batch on T4
+        "amp_dtype": "torch.float16",
+        "pascal": False,
+        "tensor_cores": True,   # Turing FP16 Tensor Cores
+    },
+    "desktop_gpu": {
+        "name": "Titan V (Volta, CC 7.0)",
+        "cc": (7, 0),
+        "vram_gb": 12,
+        "cuda_version": "12.1",
+        "batch_awesome": 16,    # AwesomeAligner safe batch on 12 GB VRAM
+        "batch_labse": 32,      # LaBSE safe batch on 12 GB VRAM
+        "amp_dtype": "torch.float16",
+        "pascal": False,
+        "tensor_cores": True,   # Volta FP16 Tensor Cores (1st gen)
+        "env_file": "environment.yml",
+    },
+    "desktop_gpu_gtx1070": {
+        "name": "GTX 1070 (Pascal, CC 6.1)",
+        "cc": (6, 1),
+        "vram_gb": 8,
+        "cuda_version": "11.8",
+        "batch_awesome": 8,     # AwesomeAligner safe batch on 8 GB VRAM
+        "batch_labse": 16,      # LaBSE safe batch on 8 GB VRAM
+        "amp_dtype": "torch.float16",
+        "pascal": True,         # No BF16, no Tensor Cores
+        "tensor_cores": False,
+        "env_file": "environment-laptop-gtx1070.yml",
+        "config_file": "config-laptop-gtx1070.yaml",
+    },
+}
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Method-selection infrastructure  (dev + research notebooks)
@@ -546,16 +590,25 @@ def _install_cells(setting: str, extra_pkgs: list = None) -> list:
     """Return setup cells appropriate for the given setting."""
     cells = []
     is_colab = setting.startswith("colab")
-    is_gpu = setting.endswith("gpu")
+    is_gpu = "gpu" in setting
     extra_pkgs = extra_pkgs or []
 
     if is_gpu:
+        _profile = GPU_PROFILES.get(setting, {})
+        _gpu_label = _profile.get("name", "GPU")
+        if is_colab:
+            _gpu_note = "> In Colab: **Runtime → Change runtime type → Hardware accelerator → GPU (T4)**\n"
+        elif setting == "desktop_gpu_gtx1070":
+            _gpu_note = (
+                "> On GTX 1070 laptop: activate `BilingualEmbeddings` conda env from "
+                "`environment-laptop-gtx1070.yml`.\n"
+            )
+        else:
+            _gpu_note = "> On desktop: ensure CUDA drivers, `nvidia-smi`, and GPU-build of PyTorch.\n"
         cells.append(md(
-            "## GPU Setup\n\n"
-            "> **Required**: Select a GPU runtime before continuing.\n"
-            + ("> In Colab: **Runtime → Change runtime type → Hardware accelerator → GPU (T4)**\n"
-               if is_colab else
-               "> On desktop: ensure CUDA drivers, `nvidia-smi`, and GPU-build of PyTorch.\n")
+            f"## GPU Setup — {_gpu_label}\n\n"
+            "> **Required**: Ensure GPU runtime / drivers before continuing.\n"
+            + _gpu_note
         ))
         cells.append(code(
             "import subprocess, sys\n"
@@ -580,6 +633,73 @@ def _install_cells(setting: str, extra_pkgs: list = None) -> list:
             "    print(f'CUDA version   : {torch.version.cuda}')\n"
             "    mem = torch.cuda.get_device_properties(0).total_memory / 1e9\n"
             "    print(f'GPU memory     : {mem:.1f} GB')\n"
+        ))
+
+    if setting == "desktop_gpu":
+        cells.append(md(
+            "### Titan V (Volta, CC 7.0) — Hardware Notes\n\n"
+            "> **FP16 (float16) supported** with **1st-gen Tensor Cores** — fast matmul.\n\n"
+            "> **BF16 (bfloat16)** — available in software on CUDA 12.x, but no native hardware;\n"
+            "> stick to `torch.float16` for best performance on Volta.\n\n"
+            "> **12 GB HBM2 VRAM** — larger batches possible: AwesomeAligner ≤ **16**, LaBSE ≤ **32**\n\n"
+            "> **Environment:** `environment.yml` (`pytorch-cuda=12.1`)\n"
+        ))
+        cells.append(code(
+            "import torch\n"
+            "\n"
+            "if torch.cuda.is_available():\n"
+            "    props = torch.cuda.get_device_properties(0)\n"
+            "    cc = (props.major, props.minor)\n"
+            "    print(f'GPU : {props.name}')\n"
+            "    print(f'CC  : {cc[0]}.{cc[1]}')\n"
+            "    print(f'VRAM: {props.total_memory / 1e9:.1f} GB')\n"
+            "    print(f'CUDA: {torch.version.cuda}')\n"
+            "    tc = cc >= (7, 0)\n"
+            "    print(f'Tensor Cores: {tc}')\n"
+            "\n"
+            "# Volta (CC 7.0): use float16; bfloat16 has no hardware support\n"
+            "AMP_DTYPE = torch.float16\n"
+            "print(f'\\nAMP_DTYPE = torch.float16')\n"
+        ))
+
+    if setting == "desktop_gpu_gtx1070":
+        cells.append(md(
+            "### GTX 1070 (Pascal, CC 6.1) — Hardware Notes\n\n"
+            "> **FP16 (float16) is supported** — use `torch.cuda.amp.autocast(dtype=torch.float16)`\n\n"
+            "> **BF16 (bfloat16) is NOT supported** — Pascal (CC 6.1 < 8.0) has no BF16 hardware;\n"
+            "> do not use `bfloat16` (will silently fall back or produce incorrect results).\n\n"
+            "> **No Tensor Cores** — no hardware INT8/FP16 matmul acceleration.\n\n"
+            "> **Safe batch sizes:** AwesomeAligner ≤ **8**, LaBSE ≤ **16** (8 GB VRAM)\n\n"
+            "> **Environment:** `environment-laptop-gtx1070.yml` — install with `pytorch-cuda=11.8`\n\n"
+            "> **Config:** `config-laptop-gtx1070.yaml` — tuned batch sizes and memory settings\n"
+        ))
+        cells.append(code(
+            "import torch, os\n"
+            "\n"
+            "if torch.cuda.is_available():\n"
+            "    props = torch.cuda.get_device_properties(0)\n"
+            "    cc = (props.major, props.minor)\n"
+            "    print(f'GPU : {props.name}')\n"
+            "    print(f'CC  : {cc[0]}.{cc[1]}')\n"
+            "    print(f'VRAM: {props.total_memory / 1e9:.1f} GB')\n"
+            "    print(f'CUDA: {torch.version.cuda}')\n"
+            "    if cc < (7, 0):\n"
+            "        print()\n"
+            "        print('Pascal GPU (CC < 7.0) — constraints:')\n"
+            "        print('  ✓ FP16 (float16) supported')\n"
+            "        print('  ✗ BF16 (bfloat16) NOT supported — never use bfloat16 on Pascal')\n"
+            "        print('  ✗ No Tensor Cores (no hardware matmul acceleration)')\n"
+            "    else:\n"
+            "        print('Note: non-Pascal GPU detected. Adjust batch sizes in config.')\n"
+            "\n"
+            "# AMP dtype for Pascal (CC < 8.0): MUST be float16, not bfloat16\n"
+            "AMP_DTYPE = torch.float16\n"
+            "print(f'\\nAMP_DTYPE  = torch.float16')\n"
+            "print('AMP usage  : with torch.cuda.amp.autocast(dtype=AMP_DTYPE): ...')\n"
+            "\n"
+            "# Limit memory fragmentation on 8 GB VRAM\n"
+            "os.environ.setdefault('PYTORCH_CUDA_ALLOC_CONF', 'max_split_size_mb:512')\n"
+            "print('PYTORCH_CUDA_ALLOC_CONF:', os.environ.get('PYTORCH_CUDA_ALLOC_CONF'))\n"
         ))
 
     if is_colab:
@@ -656,16 +776,29 @@ def _install_cells(setting: str, extra_pkgs: list = None) -> list:
     ))
 
     # Device
+    # AMP_DTYPE: already set by hardware-check cell for desktop_gpu and desktop_gpu_gtx1070;
+    # set it here for colab_gpu (T4).  CPU variants: no AMP.
+    _amp_line = (
+        "# T4 (CC 7.5): float16 is well-supported; bfloat16 also works but not required\n"
+        "AMP_DTYPE = torch.float16\n"
+        if setting == "colab_gpu" else ""
+    )
+    _no_gpu_msg = (
+        "    print('Colab: Runtime → Change runtime type → GPU')\n"
+        if is_colab else
+        "    print('Check CUDA drivers and pytorch-cuda installation (see environment*.yml).')\n"
+    )
     cells.append(code(
         "import torch\n"
         + ("DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'\n"
            if is_gpu else
            "DEVICE = 'cpu'\n")
+        + _amp_line
         + "print(f'Device: {DEVICE}')\n"
         + (
             "if DEVICE == 'cpu':\n"
             "    print('WARNING: No GPU found. Alignment will run on CPU — much slower.')\n"
-            "    print('Colab: Runtime → Change runtime type → GPU')\n"
+            + _no_gpu_msg
             if is_gpu else
             "print('CPU mode: use smaller batch sizes for comfort.')\n"
         )
@@ -809,12 +942,13 @@ def side_by_side_alignments(src, tgt, results_dict, figsize=None):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def make_learning(setting: str) -> list:
-    is_gpu = setting.endswith("gpu")
+    is_gpu = "gpu" in setting
     label = {
-        "colab_cpu": "Colab (CPU)",
-        "colab_gpu": "Colab (GPU)",
-        "desktop_cpu": "Desktop/Laptop (CPU)",
-        "desktop_gpu": "Desktop/Laptop (GPU)",
+        "colab_cpu":           "Colab (CPU)",
+        "colab_gpu":           "Colab (T4 GPU)",
+        "desktop_cpu":         "Desktop/Laptop (CPU)",
+        "desktop_gpu":         "Desktop — Titan V (GPU)",
+        "desktop_gpu_gtx1070": "Laptop — GTX 1070 (Pascal GPU)",
     }[setting]
 
     cells = []
@@ -948,14 +1082,20 @@ def make_learning(setting: str) -> list:
     ))
 
     if is_gpu:
-        cells.append(md("## 9b. Batch Alignment on GPU\n\nGPU gives 10–50× speedup on batches ≥ 8."))
+        _profile = GPU_PROFILES[setting]
+        _batch = _profile["batch_awesome"]
+        cells.append(md(
+            "## 9b. Batch Alignment on GPU\n\n"
+            f"GPU gives 10–50× speedup on batches ≥ 8. "
+            f"Batch size = **{_batch}** for {_profile['name']}.\n"
+        ))
         cells.append(code(
             "import time\n"
             "batch_src = [['The', 'boy', 'ate', 'an', 'apple', '.']] * 40\n"
             "batch_tgt = [['लड़के', 'ने', 'एक', 'सेब', 'खाया', '.']] * 40\n"
             "\n"
             "t0 = time.time()\n"
-            "results = aligner.align_batch(batch_src, batch_tgt, batch_size=16)\n"
+            f"results = aligner.align_batch(batch_src, batch_tgt, batch_size={_batch})\n"
             "elapsed = time.time() - t0\n"
             "print(f'{len(results)} pairs in {elapsed:.2f}s  "
             "({len(results)/elapsed:.0f} pairs/sec)')\n"
@@ -1009,14 +1149,15 @@ def make_learning(setting: str) -> list:
 
 def make_development(setting: str) -> list:
     is_colab = setting.startswith("colab")
-    is_gpu   = setting.endswith("gpu")
+    is_gpu   = "gpu" in setting
     label = {
-        "colab_cpu": "Colab (CPU)",
-        "colab_gpu": "Colab (GPU)",
-        "desktop_cpu": "Desktop/Laptop (CPU)",
-        "desktop_gpu": "Desktop/Laptop (GPU)",
+        "colab_cpu":           "Colab (CPU)",
+        "colab_gpu":           "Colab (T4 GPU)",
+        "desktop_cpu":         "Desktop/Laptop (CPU)",
+        "desktop_gpu":         "Desktop — Titan V (GPU)",
+        "desktop_gpu_gtx1070": "Laptop — GTX 1070 (Pascal GPU)",
     }[setting]
-    extra = ["simalign"] if not is_colab else ["simalign"]  # probe it everywhere
+    extra = ["simalign"]  # probe it everywhere
 
     cells = []
 
@@ -1301,6 +1442,10 @@ def make_development(setting: str) -> list:
         "| Sentence length | Longer → more attention computation |\n"
         "| Model loading | One-time cost: ~5s GPU, ~15s CPU |\n"
     ))
+    _bs_gpu = (
+        "[1, 4, 8]"   if setting == "desktop_gpu_gtx1070" else
+        "[1, 8, 16, 32]"  # colab_gpu or desktop_gpu (Titan V)
+    )
     cells.append(code(
         "import time\n"
         "\n"
@@ -1311,7 +1456,7 @@ def make_development(setting: str) -> list:
         "if best.tier == 4:\n"
         "    best.aligner.train(test_s[:4], test_t[:4])\n"
         "\n"
-        "for bs in ([1, 8, 32] if best.tier <= 2 else [1, 4]):\n"
+        f"for bs in ({_bs_gpu} if best.tier <= 2 else [1, 4]):\n"
         "    t0 = time.time()\n"
         "    _ = best.aligner.align_batch(test_s, test_t, batch_size=bs)\n"
         "    elapsed = time.time() - t0\n"
@@ -1375,12 +1520,13 @@ def make_development(setting: str) -> list:
 
 def make_research(setting: str) -> list:
     is_colab = setting.startswith("colab")
-    is_gpu   = setting.endswith("gpu")
+    is_gpu   = "gpu" in setting
     label = {
-        "colab_cpu": "Colab (CPU)",
-        "colab_gpu": "Colab (GPU)",
-        "desktop_cpu": "Desktop/Laptop (CPU)",
-        "desktop_gpu": "Desktop/Laptop (GPU)",
+        "colab_cpu":           "Colab (CPU)",
+        "colab_gpu":           "Colab (T4 GPU)",
+        "desktop_cpu":         "Desktop/Laptop (CPU)",
+        "desktop_gpu":         "Desktop — Titan V (GPU)",
+        "desktop_gpu_gtx1070": "Laptop — GTX 1070 (Pascal GPU)",
     }[setting]
 
     cells = []
@@ -1889,9 +2035,11 @@ def make_research(setting: str) -> list:
     ))
 
     # ── Speed benchmark ───────────────────────────────────────────────────────
+    _bench_batch = GPU_PROFILES[setting]["batch_awesome"] if is_gpu else 8
     cells.append(md(
         "## 12. Speed Benchmark\n\n"
-        "Throughput (pairs/sec) for all available methods on batches of 32 pairs.\n"
+        f"Throughput (pairs/sec) for all available methods on batches of 32 pairs "
+        f"(batch_size={_bench_batch} for AwesomeAligner).\n"
     ))
     cells.append(code(
         "speed_batch_src = [['The', 'boy', 'ate', 'an', 'apple', '.']] * 32\n"
@@ -1906,7 +2054,7 @@ def make_research(setting: str) -> list:
         "            a = _AwesomeWrapper(device, method=method)\n"
         "            a.load()\n"
         "            t0 = time.time()\n"
-        "            _ = a.align_batch(speed_batch_src, speed_batch_tgt, batch_size=16)\n"
+        f"            _ = a.align_batch(speed_batch_src, speed_batch_tgt, batch_size={_bench_batch})\n"
         "            elapsed = time.time() - t0\n"
         "            speed_results.append({\n"
         "                'name': f'Awesome [{device.upper()}, {method}]',\n"
@@ -1970,7 +2118,7 @@ def make_research(setting: str) -> list:
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
-SETTINGS = ["colab_cpu", "colab_gpu", "desktop_cpu", "desktop_gpu"]
+SETTINGS = ["colab_cpu", "colab_gpu", "desktop_cpu", "desktop_gpu", "desktop_gpu_gtx1070"]
 LEVELS = {
     "learning":    make_learning,
     "development": make_development,

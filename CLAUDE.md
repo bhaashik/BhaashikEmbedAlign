@@ -251,7 +251,28 @@ The `word-align` group installs `transformers`, `torch`, and `accelerate` (same 
 
 ## Environment
 
-- Linux (Ubuntu) with Conda environment `BilingualEmbeddings` (Python 3.13)
-- Project path: `/data/projects/Bhaashik/BilingualEmbeddings`
-- Conda channels order matters: pytorch, conda-forge, defaults
+- Linux (Ubuntu) with Conda environment `BilingualEmbeddings` (Python 3.10)
+- Project path: `/data/projects/Bhaashik/Bhaashik-Projects-Shortlist/BilingualEmbeddings`
+- Conda channels order matters: pytorch, nvidia, conda-forge, defaults
 - Additional pip packages: `fasttext` (0.9.3), `datasets` (4.5.0)
+
+### Hardware Configurations
+
+| Config | GPU | CC | VRAM | CUDA | AMP dtype | Environment file | Config file |
+|--------|-----|----|------|------|-----------|-----------------|-------------|
+| Main desktop | Titan V (Volta) | 7.0 | 12 GB HBM2 | 12.1 | float16 | `environment.yml` | `config.example.yaml` |
+| Laptop | GTX 1070 (Pascal) | 6.1 | 8 GB GDDR5 | 11.8 | float16 | `environment-laptop-gtx1070.yml` | `config-laptop-gtx1070.yaml` |
+
+**Pascal (GTX 1070) constraints:** no BF16 support, no Tensor Cores, `batch_size ≤ 8` for AwesomeAligner, `≤ 16` for LaBSE. Never use `bfloat16` on Pascal — use `torch.float16` exclusively.
+
+### Word Alignment Notebooks
+
+15 notebooks in `notebooks/word_alignment/` × 3 levels × 5 settings:
+
+| Setting | Target |
+|---------|--------|
+| `colab_cpu` / `colab_gpu` | Google Colab (CPU / T4 GPU) |
+| `desktop_cpu` / `desktop_gpu` | Desktop — Titan V |
+| `desktop_gpu_gtx1070` | Laptop — GTX 1070 (Pascal) |
+
+Regenerate all notebooks: `python notebooks/word_alignment/_generate_notebooks.py`
