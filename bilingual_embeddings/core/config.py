@@ -107,8 +107,8 @@ class Config:
         """
         def recursive_update(base: Dict, update: Dict) -> Dict:
             for key, value in update.items():
-                if isinstance(value, dict) and key in base:
-                    base[key] = recursive_update(base.get(key, {}), value)
+                if isinstance(value, dict) and isinstance(base.get(key), dict):
+                    base[key] = recursive_update(base[key], value)
                 else:
                     base[key] = value
             return base

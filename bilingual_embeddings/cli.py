@@ -9,7 +9,7 @@ repair-corpus   Detect and repair noisy parallel corpora
 langid          Identify the language of each line in a file
 similarity      Compute bilingual sentence-pair cosine similarity
 word-align      Neural word alignment using awesome-align (mBERT)
-train           Train bilingual embeddings (not yet implemented)
+train           DAPT → NMT fine-tuning → alignment layer training (Song et al. 2020)
 align           Align embeddings (not yet implemented)
 evaluate        Evaluate embeddings (not yet implemented)
 clean-corpus    Clean corpus with language ID (not yet implemented)
@@ -26,18 +26,73 @@ from bilingual_embeddings.word_align_cli import word_align_command  # noqa: F401
 
 
 # ---------------------------------------------------------------------------
-# Stubs for not-yet-implemented entry points
+# be-train: implemented
 # ---------------------------------------------------------------------------
+
+
+def train_command() -> None:
+    """Entry point for ``be-train``.
+
+    Runs the full Song et al. (2020) adapted pipeline:
+      1. Domain-Adaptive MLM Pre-Training (DAPT) on monolingual data
+      2. NMT fine-tuning on parallel corpus
+      3. Dedicated alignment layer + concentration loss training
+
+    This command delegates to ``scripts/train_bilingual_transformer.py``'s
+    argument parser.  Run ``be-train --help`` for the full option list.
+
+    Example usage::
+
+        # Use the parallel corpus for all phases
+        be-train \\
+            --corpus-src input/nllb-parallel/hi-mai/NLLB.hi-mai.mai \\
+            --corpus-tgt input/nllb-parallel/hi-mai/NLLB.hi-mai.hi \\
+            --use-parallel-for-training \\
+            --pair mai-hin --phase all --device cuda
+
+        # Smoke-test on CPU
+        be-train \\
+            --corpus-src input/nllb-parallel/hi-mai/NLLB.hi-mai.mai \\
+            --corpus-tgt input/nllb-parallel/hi-mai/NLLB.hi-mai.hi \\
+            --use-parallel-for-training \\
+            --pair mai-hin --phase pretrain --pretrain-epochs 1 \\
+            --max-train-samples 2000 --no-fp16
+    """
+    # Import the main() function from the pipeline script and run it.
+    # sys.argv is already set to ['be-train', ...] by the dispatcher.
+    try:
+        import importlib.util
+        from pathlib import Path
+
+        script_path = Path(__file__).resolve().parent.parent / "scripts" / "train_bilingual_transformer.py"
+        if script_path.exists():
+            spec = importlib.util.spec_from_file_location(
+                "train_bilingual_transformer", str(script_path)
+            )
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            # Replace program name so argparse shows 'be-train'
+            sys.argv[0] = "be-train"
+            mod.main()
+        else:
+            # Fallback: direct import (works when package is pip-installed)
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+            from scripts.train_bilingual_transformer import main as _train_main
+            sys.argv[0] = "be-train"
+            _train_main()
+    except ImportError as exc:
+        print(
+            f"Error: could not load training pipeline: {exc}\n"
+            "Make sure transformers and torch are installed:\n"
+            "  pip install transformers torch",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 def _not_implemented(name: str) -> None:
     print(f"Error: '{name}' is not yet implemented.", file=sys.stderr)
     sys.exit(1)
-
-
-def train_command() -> None:
-    """Placeholder for ``be-train``."""
-    _not_implemented("train")
 
 
 def align_command() -> None:
@@ -77,9 +132,9 @@ _SUBCOMMANDS = {
         "Neural word alignment using awesome-align (aneuraz/awesome-align-with-co)",
         word_align_command,
     ),
-    # Stubs — not yet implemented
+    # Implemented
     "train": (
-        "Train bilingual embeddings [not yet implemented]",
+        "DAPT → NMT fine-tuning → alignment layer training (Song et al. 2020)",
         train_command,
     ),
     "align": (

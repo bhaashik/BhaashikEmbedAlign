@@ -40,7 +40,9 @@ class LinearMapper(BaseMapper):
 
     def load(self, path: str) -> None:
         """Load mapping matrix."""
-        self.mapping_matrix = np.load(path)
+        # np.save appends .npy automatically; accept both forms
+        load_path = path if path.endswith('.npy') else path + '.npy'
+        self.mapping_matrix = np.load(load_path)
 
 
 class OrthogonalMapper(BaseMapper):
@@ -96,7 +98,9 @@ class OrthogonalMapper(BaseMapper):
 
     def load(self, path: str) -> None:
         """Load mapping matrix and means."""
-        data = np.load(path)
+        # np.savez appends .npz automatically; accept both forms
+        load_path = path if path.endswith('.npz') else path + '.npz'
+        data = np.load(load_path)
         self.mapping_matrix = data['mapping_matrix']
         self.source_mean = data['source_mean']
         self.target_mean = data['target_mean']
