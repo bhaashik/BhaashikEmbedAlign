@@ -21,13 +21,14 @@ Features:
 
 import argparse
 import os
+import re
 import sys
 import urllib.request
 import zipfile
 import tarfile
 import json
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 import subprocess
 import shutil
 
@@ -271,21 +272,149 @@ class ProjectSetup:
 
         return all_good
 
-    def run_tests(self):
-        """Run basic tests to verify setup."""
-        self.print_status("Running basic tests...")
+    # ------------------------------------------------------------------ #
+    # Skip-reason categorisation                                           #
+    # ------------------------------------------------------------------ #
+
+    # Maps (pattern to match in skip reason) → (label, fix command or None)
+    _SKIP_CATEGORIES: List[Tuple[str, str, Optional[str]]] = [
+        # pattern (lowercase)          label                   fix command
+        ("requires_gpu",               "GPU hardware",         None),
+        ("gpu test",                   "GPU hardware",         None),
+        ("requires_model",             "model download",       "python setup_project.py --models"),
+        ("model not",                  "model download",       "python setup_project.py --models"),
+        ("fasttext model",             "model download",       "python setup_project.py --models"),
+        ("transformers",               "transformers/PyTorch", 'pip install -e ".[transformers]"'),
+        ("pytorch >= 2",               "transformers/PyTorch", 'pip install -e ".[transformers]"'),
+        ("pytorch",                    "transformers/PyTorch", 'pip install -e ".[transformers]"'),
+        ("torch",                      "transformers/PyTorch", 'pip install -e ".[transformers]"'),
+        ("glotlid",                    "GlotLID (langid)",     'pip install -e ".[langid]"'),
+        ("lingua",                     "Lingua (langid)",      'pip install -e ".[langid]"'),
+        ("sentence_transformers",      "sentence-transformers",'pip install -e ".[corpus-repair]"'),
+        ("sentence-transformers",      "sentence-transformers",'pip install -e ".[corpus-repair]"'),
+        ("labse",                      "LaBSE/sentence-transf",'pip install -e ".[corpus-repair]"'),
+        ("slow",                       "slow test",            "pytest -m slow  # run explicitly"),
+    ]
+
+    def _categorise_skips(self, stdout: str) -> Dict[str, List[str]]:
+        """Return {category_label: [fix_command_or_None]} from -rs pytest output."""
+        # -rs with -q produces lines like:
+        #   SKIPPED [N] tests/foo.py:42: reason text here
+        # -rs with -v produces lines like:
+        #   SKIPPED tests/foo.py::test_bar - reason text here
+        reasons = re.findall(
+            r"SKIPPED\s+(?:\[\d+\]\s+\S+:\d+:|\S+\s+-)\s+(.+)", stdout
+        )
+
+        cats: Dict[str, Optional[str]] = {}   # label → fix (first match wins per label)
+        parametric = 0
+
+        for reason in reasons:
+            rl = reason.lower()
+            matched = False
+            for pattern, label, fix in self._SKIP_CATEGORIES:
+                if pattern in rl:
+                    cats[label] = fix
+                    matched = True
+                    break
+            if not matched:
+                parametric += 1
+
+        if parametric:
+            cats[f"{parametric} parametric/intentional skip(s)"] = None
+
+        return cats
+
+    def run_tests(self, mode: str = "smoke") -> bool:
+        """Run tests to verify the installation.
+
+        Parameters
+        ----------
+        mode : 'smoke' (default) or 'full'
+            smoke — excludes tests marked slow, requires_model, requires_gpu.
+                    Completes quickly on a bare install with no model downloads.
+            full  — runs the entire suite; skips are expected for missing
+                    optional libraries or unavailable hardware.
+        """
+        if mode == "smoke":
+            self.print_status(
+                "Running smoke tests (skipping slow / requires_model / requires_gpu)...", "INFO"
+            )
+            marker_flags = ["-m", "not slow and not requires_model and not requires_gpu"]
+        else:
+            self.print_status(
+                "Running full test suite (skips expected for missing optionals)...", "INFO"
+            )
+            marker_flags = []
+
+        cmd = [
+            sys.executable, "-m", "pytest", "tests/",
+            "--no-cov",        # skip coverage instrumentation (faster)
+            "--tb=short",      # concise tracebacks
+            "-rs",             # show skip reasons in summary
+            "-q",              # quiet progress bar
+        ] + marker_flags
 
         try:
-            subprocess.run([sys.executable, "-m", "pytest", "tests/", "-v", "--tb=short"],
-                           cwd=self.project_root, check=True)
-            self.print_status("All tests passed!", "SUCCESS")
-            return True
-        except subprocess.CalledProcessError:
-            self.print_status("Some tests failed. Please check the output above.", "WARNING")
-            return False
+            result = subprocess.run(
+                cmd, cwd=self.project_root, capture_output=True, text=True
+            )
         except FileNotFoundError:
-            self.print_status("pytest not found. Skipping tests.", "WARNING")
+            self.print_status(
+                "pytest not found — install dev dependencies with:  "
+                'pip install -e ".[dev]"',
+                "ERROR",
+            )
             return False
+
+        # Stream captured output so the user sees it
+        if result.stdout:
+            print(result.stdout, end="")
+        if result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
+
+        # --- categorised skip/failure summary ---
+        passed = failed = skipped = 0
+        m = re.search(
+            r"(\d+) failed.*?(\d+) passed.*?(\d+) skipped|"
+            r"(\d+) passed.*?(\d+) skipped|"
+            r"(\d+) passed",
+            result.stdout,
+        )
+        if m:
+            g = m.groups()
+            if g[0] is not None:   # failed / passed / skipped
+                failed, passed, skipped = int(g[0]), int(g[1]), int(g[2])
+            elif g[3] is not None: # passed / skipped
+                passed, skipped = int(g[3]), int(g[4])
+            else:
+                passed = int(g[5])
+
+        print()
+        if failed == 0:
+            self.print_status(
+                f"Tests OK — {passed} passed, {skipped} skipped, {failed} failed.", "SUCCESS"
+            )
+        else:
+            self.print_status(
+                f"Tests FAILED — {passed} passed, {skipped} skipped, {failed} FAILED.", "ERROR"
+            )
+            self.print_status(
+                "Check the tracebacks above for details.", "ERROR"
+            )
+
+        if skipped:
+            cats = self._categorise_skips(result.stdout)
+            if cats:
+                print()
+                self.print_status("Skip summary (run the suggested commands to reduce skips):", "INFO")
+                for label, fix in cats.items():
+                    if fix:
+                        print(f"  {label:35s}  →  {fix}")
+                    else:
+                        print(f"  {label}")
+
+        return result.returncode == 0
 
     def print_summary(self):
         """Print setup summary and next steps."""
@@ -321,7 +450,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Setup everything
+  # Setup everything (includes smoke tests at the end)
   python setup_project.py --all
 
   # Setup specific components
@@ -330,8 +459,11 @@ Examples:
   # Just verify installation
   python setup_project.py --verify
 
-  # Run tests after setup
-  python setup_project.py --all --test
+  # Run smoke tests only (fast, no model downloads or GPU needed)
+  python setup_project.py --test
+
+  # Run full test suite (expects skips for missing optional libraries)
+  python setup_project.py --test-full
         """
     )
 
@@ -350,7 +482,9 @@ Examples:
     parser.add_argument('--verify', action='store_true',
                         help='Verify installation')
     parser.add_argument('--test', action='store_true',
-                        help='Run tests after setup')
+                        help='Run smoke tests (fast; no model downloads or GPU required)')
+    parser.add_argument('--test-full', action='store_true',
+                        help='Run full test suite (expects some skips for missing optionals)')
     parser.add_argument('--config', type=str,
                         help='Path to config file (default: config.example.yaml)')
 
@@ -387,8 +521,11 @@ Examples:
     if args.all or args.verify:
         success &= setup.verify_installation()
 
-    if args.test:
-        success &= setup.run_tests()
+    # --all always runs the smoke suite; --test also runs smoke; --test-full runs everything
+    if args.all or args.test:
+        success &= setup.run_tests(mode="smoke")
+    elif args.test_full:
+        success &= setup.run_tests(mode="full")
 
     # Print summary
     setup.print_summary()

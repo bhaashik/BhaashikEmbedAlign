@@ -1,337 +1,304 @@
-# BilingualEmbeddings - Quick Start Guide
+# BilingualEmbeddings — Quick Start
 
-## Installation
+## 1. Installation
 
-### Option 1: Install from source
+Choose the method that matches your hardware and workflow.
+
+---
+
+### Option A: Conda (recommended for GPU research)
+
+**Desktop — Titan V (CUDA 12.1, CC 7.0)**
+```bash
+git clone https://github.com/bhaashik/BilingualEmbeddings.git
+cd BilingualEmbeddings
+conda env create -f environment.yml          # ⏱ ~5–15 min
+conda activate BilingualEmbeddings
+```
+
+**Laptop — GTX 1070 (CUDA 11.8, Pascal, 8 GB VRAM, i7, 32 GB RAM)**
+```bash
+git clone https://github.com/bhaashik/BilingualEmbeddings.git
+cd BilingualEmbeddings
+conda env create -f environment-laptop-gtx1070.yml   # ⏱ ~12–25 min
+conda activate BilingualEmbeddings
+```
+
+**HPC cluster (NFS filesystem — submit as an interactive job, not the login node)**
+```bash
+# Load your site's conda module first, e.g.:
+module load miniconda3      # site-specific; name varies
+git clone https://github.com/bhaashik/BilingualEmbeddings.git
+cd BilingualEmbeddings
+conda env create -f environment.yml          # ⏱ ~15–30 min (NFS is slow for many small files)
+conda activate BilingualEmbeddings
+```
+
+Both conda environments install the package in editable mode (`-e .`) automatically — no separate `pip install` step needed.
+
+---
+
+### Option B: pip + pyproject.toml (any platform, including Colab)
 
 ```bash
 git clone https://github.com/bhaashik/BilingualEmbeddings.git
 cd BilingualEmbeddings
+
+# Core only
 pip install -e .
-```
 
-### Option 2: Install with optional dependencies
+# With transformer training support (DAPT, NMT, alignment layer)
+# ⏱ Titan V / HPC: 3–8 min | GTX 1070 laptop: 6–15 min | Colab T4: 4–8 min
+pip install -e ".[transformers]"
 
-```bash
-# Install with all features
+# With all features
 pip install -e ".[all]"
 
-# Or install specific features
-pip install -e ".[transformers]"  # Transformer models
-pip install -e ".[java]"          # Java integration
-pip install -e ".[django]"        # Django integration
-pip install -e ".[visualization]" # Advanced visualization
+# Mix and match — see pyproject.toml [project.optional-dependencies] for groups:
+pip install -e ".[transformers,langid,corpus-repair,word-align,jupyter]"
 ```
 
-## Create Sample Data
+Available extras defined in `pyproject.toml`:
 
-```bash
-python examples/create_sample_data.py
-```
+| Extra | What it adds |
+|-------|-------------|
+| `transformers` | HuggingFace transformers, PyTorch, accelerate, datasets, sentencepiece |
+| `word-align` | Same as transformers (for `be-word-align` / AwesomeAligner) |
+| `langid` | GlotLID, FastText LID, Lingua |
+| `corpus-repair` | sentence-transformers (LaBSE), LASER |
+| `visualization` | UMAP, seaborn |
+| `nlp` | NLTK, spaCy |
+| `data` | pandas, h5py |
+| `java` | JPype1 (Bhaashik Java bridge) |
+| `django` | Django, DRF (REST API generation) |
+| `jupyter` | Jupyter, notebook, ipywidgets |
+| `dev` | pytest, black, flake8, mypy, coverage |
+| `all` | Everything above |
 
-This creates:
-- `data/parallel_corpus.txt` - Parallel corpus (English-Hindi)
-- `data/mono_en.txt` - Monolingual English corpus
-- `data/mono_hi.txt` - Monolingual Hindi corpus
-- `data/gold_dictionary.json` - Gold standard dictionary
+---
 
-## Basic Usage
+### Option C: Google Colab (T4 GPU)
 
-### 1. Simple Pipeline
+Paste into the first notebook cell — must re-run each session since Colab resets on disconnect:
 
 ```python
+# ⏱ ~4–8 min  (Google datacenter network; re-run after each session reset)
+!git clone https://github.com/bhaashik/BilingualEmbeddings.git
+%cd BilingualEmbeddings
+!pip install -e ".[transformers,langid,corpus-repair]" -q
+!python setup_project.py --all
+```
+
+> **Colab GPU note**: the T4 runtime already has PyTorch and CUDA; pip only installs the HuggingFace stack on top.  Use `batch_size ≤ 32` for LaBSE/MuRIL, `batch_size ≤ 16` for AwesomeAligner.
+
+---
+
+## 2. Automated Setup (models + directories + tests)
+
+After installing the package, run this once to download small models, create the
+project directory layout, and verify the installation with a smoke test:
+
+```bash
+# ⏱ All hardware: 1–6 min  (~10 MB total: FastText LID model + NLTK data)
+# Smoke tests run automatically at the end — expect "146 passed, ~27 skipped, 0 failed"
+python setup_project.py --all
+
+# Or selectively:
+python setup_project.py --models    # FastText LID model (~900 KB)
+python setup_project.py --nltk      # NLTK punkt, stopwords, wordnet
+python setup_project.py --data      # Create data/ output/ models/ logs/ dirs
+
+# Verify everything installed correctly:
+python setup_project.py --verify
+```
+
+### Testing the installation
+
+`--all` already runs a smoke suite.  To dig deeper:
+
+```bash
+# Smoke tests only (fast, no model downloads or GPU needed, ~10–30 s)
+python setup_project.py --test
+
+# Full suite — skips expected for optional libraries you haven't installed
+python setup_project.py --test-full
+
+# Full suite with coverage (standard development run)
+pytest
+```
+
+After `--test`, the script prints a skip summary with the `pip install` command
+needed to activate each skipped feature group.  See
+[Running Tests After Installation](INSTALLATION.md#running-tests-after-installation)
+for a full explanation of test markers and progressive installation.
+
+---
+
+## 3. Downloading Required Data and Models
+
+### NLLB Parallel Data (for bilingual transformer training)
+
+The `be-train` pipeline uses NLLB parallel data from OPUS.
+Download the language pairs you need:
+
+```bash
+mkdir -p input/nllb-parallel
+cd input/nllb-parallel
+
+# Bhojpuri–Hindi (~356 K pairs, ~17 MB zip)
+wget "https://object.pouta.csc.fi/OPUS-NLLB/v1/moses/bho-hi.txt.zip"
+unzip bho-hi.txt.zip -d bho-hi/
+
+# Magahi–Hindi (~328 K pairs, ~16 MB zip)
+wget "https://object.pouta.csc.fi/OPUS-NLLB/v1/moses/hi-mag.txt.zip"
+unzip hi-mag.txt.zip -d hi-mag/
+
+# Maithili–Hindi (~550 K pairs, ~28 MB zip)
+wget "https://object.pouta.csc.fi/OPUS-NLLB/v1/moses/hi-mai.txt.zip"
+unzip hi-mai.txt.zip -d hi-mai/
+
+cd ../..
+```
+
+Expected directory structure after unzipping:
+```
+input/nllb-parallel/
+├── bho-hi/
+│   ├── NLLB.bho-hi.bho
+│   └── NLLB.bho-hi.hi
+├── hi-mag/
+│   ├── NLLB.hi-mag.mag
+│   └── NLLB.hi-mag.hi
+└── hi-mai/
+    ├── NLLB.hi-mai.mai
+    └── NLLB.hi-mai.hi
+```
+
+### HuggingFace Models (auto-downloaded on first use)
+
+These models are downloaded automatically the first time you run a command that needs them.  No manual step is required, but the sizes below help you plan disk space and network time:
+
+| Model | Size | Downloaded by | Cache location |
+|-------|------|---------------|----------------|
+| `google/muril-base-cased` | ~900 MB | `be-train` Phase 1 | `~/.cache/huggingface/hub/` |
+| `aneuraz/awesome-align-with-co` | ~680 MB | `be-word-align` | `~/.cache/huggingface/hub/` |
+| `sentence-transformers/LaBSE` | ~1.9 GB | `be-similarity --model labse` | `~/.cache/huggingface/hub/` |
+| `fasttext/lid.176.bin` | ~900 KB | `setup_project.py --models` | `~/.fasttext/` |
+
+Pre-download MuRIL before a training run (useful on HPC with no outbound internet on compute nodes):
+
+```bash
+# Pre-cache MuRIL to ~/.cache/huggingface/hub/
+python -c "
+from transformers import AutoTokenizer, AutoModel
+AutoTokenizer.from_pretrained('google/muril-base-cased')
+AutoModel.from_pretrained('google/muril-base-cased')
+print('MuRIL cached.')
+"
+```
+
+On HPC, copy `~/.cache/huggingface/` to a shared project directory and set:
+```bash
+export HF_HOME=/path/to/shared/hf_cache
+```
+
+---
+
+## 4. Quick Verification
+
+```bash
+# Check core imports
+python -c "
+import bilingual_embeddings
 from bilingual_embeddings import Config, EmbeddingPipeline
+print('Core OK — version', bilingual_embeddings.__version__)
+"
 
-# Create configuration
-config = Config()
-config.set('data.parallel_corpus_path', './data/parallel_corpus.txt')
-config.set('data.output_dir', './output')
+# Check GPU
+python -c "import torch; print('CUDA:', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"
 
-# Run pipeline
-pipeline = EmbeddingPipeline(config)
-results = pipeline.run()
-
-print(f"Generated dictionary with {len(results['dictionary'])} entries")
+# Run tests (skip GPU and model-download tests for a fast check)
+pytest -m "not slow and not requires_model and not requires_gpu"
+# ⏱ HPC: 1–3 min | Titan V: 1–2 min | GTX 1070 laptop: 2–4 min | Colab: 2–5 min
 ```
 
-Run the example:
+---
+
+## 5. Run the Training Pipeline
+
+Once data and models are in place:
+
 ```bash
-python examples/basic_usage.py
+# Full pipeline — all 3 phases — mai-hin pair, Titan V
+python scripts/train_bilingual_transformer.py \
+    --corpus-src input/nllb-parallel/hi-mai/NLLB.hi-mai.mai \
+    --corpus-tgt input/nllb-parallel/hi-mai/NLLB.hi-mai.hi \
+    --use-parallel-for-training \
+    --pair mai-hin \
+    --phase all \
+    --device cuda
+
+# Smoke-test on CPU (small slice, no GPU needed)
+python scripts/train_bilingual_transformer.py \
+    --corpus-src input/nllb-parallel/hi-mai/NLLB.hi-mai.mai \
+    --corpus-tgt input/nllb-parallel/hi-mai/NLLB.hi-mai.hi \
+    --use-parallel-for-training \
+    --pair mai-hin \
+    --phase pretrain \
+    --pretrain-epochs 1 \
+    --max-train-samples 2000 \
+    --no-fp16
+
+# GTX 1070 laptop — reduced batch sizes + freeze NMT for alignment phase
+python scripts/train_bilingual_transformer.py \
+    --corpus-src input/nllb-parallel/hi-mai/NLLB.hi-mai.mai \
+    --corpus-tgt input/nllb-parallel/hi-mai/NLLB.hi-mai.hi \
+    --use-parallel-for-training \
+    --pair mai-hin \
+    --phase all \
+    --device cuda \
+    --pretrain-batch-size 8 \
+    --nmt-batch-size 4 \
+    --align-batch-size 4 \
+    --freeze-nmt
 ```
 
-### 2. Using Configuration File
+Estimated total training times for a full 3-phase run on mai-hin (~550 K pairs):
 
-Create `config.yaml`:
-```yaml
-languages:
-  source: en
-  target: hi
+| Hardware | Phase 1 DAPT | Phase 2 NMT | Phase 3 Align | Total |
+|----------|:------------:|:-----------:|:-------------:|:-----:|
+| HPC A100 (3+5+3 epochs) | ~1–2 h | ~2.5–5 h | ~1–2 h | **~5–9 h** |
+| Titan V 12 GB (3+5+3 epochs) | ~2.5–4.5 h | ~5–10 h | ~2–4.5 h | **~10–19 h** |
+| GTX 1070 8 GB (3+5+3 epochs) | ~4.5–9 h | ~10–20 h | ~4.5–9 h | **~19–38 h** |
+| Colab T4 15 GB (3+5+3 epochs) | ~2–4 h | ~4–8 h | ~1.5–3.5 h | **~7.5–16 h** |
 
-data:
-  parallel_corpus_path: ./data/parallel_corpus.txt
-  output_dir: ./output
+> Smaller pairs (bho-hin 356 K, hi-mag 328 K) are ~35–40% faster than the mai-hin estimates above.
 
-embedding:
-  model_type: word2vec
-  dimension: 300
-```
+---
 
-Use it:
-```python
-from bilingual_embeddings import Config, EmbeddingPipeline
+## 6. Other CLIs (no training required)
 
-config = Config('config.yaml')
-pipeline = EmbeddingPipeline(config)
-results = pipeline.run()
-```
-
-### 3. Step-by-Step Execution
-
-```python
-from bilingual_embeddings import Config, EmbeddingPipeline
-
-config = Config()
-config.set('data.parallel_corpus_path', './data/parallel_corpus.txt')
-
-pipeline = EmbeddingPipeline(config)
-
-# Execute step by step
-pipeline.load_data()
-pipeline.train_embeddings()
-pipeline.align_embeddings()
-dictionary = pipeline.generate_dictionary('./output/dictionary.json')
-pipeline.visualize('./output/embeddings.png')
-```
-
-## Common Tasks
-
-### Train Word2Vec Embeddings
-
-```python
-from bilingual_embeddings.models import Word2VecEmbedding
-
-corpus = [
-    ['hello', 'world'],
-    ['machine', 'learning'],
-    ['natural', 'language']
-]
-
-config = {
-    'embedding': {
-        'dimension': 100,
-        'window': 5,
-        'min_count': 1
-    }
-}
-
-embedding = Word2VecEmbedding(config)
-embedding.train(corpus)
-embedding.save('./embeddings.bin')
-```
-
-### Generate Bilingual Dictionary
-
-```python
-from bilingual_embeddings.dictionary import DictionaryGenerator
-from bilingual_embeddings.alignment.mapping import OrthogonalMapper
-
-# Assuming you have source_embedding, target_embedding
-mapper = OrthogonalMapper({'mapping': {'method': 'orthogonal'}})
-mapper.learn_mapping(source_embedding.vectors, target_embedding.vectors)
-
-generator = DictionaryGenerator(
-    source_embedding,
-    target_embedding,
-    mapper,
-    {'dictionary': {'top_k': 10, 'use_csls': True}}
-)
-
-dictionary = generator.generate()
-```
-
-### Visualize Embeddings
-
-```python
-from bilingual_embeddings.visualization import EmbeddingVisualizer
-
-config = {'visualization': {'method': 'tsne', 'n_components': 2}}
-visualizer = EmbeddingVisualizer(config)
-
-visualizer.plot_embeddings(
-    source_embedding,
-    target_embedding,
-    output_path='./embeddings.png'
-)
-```
-
-## Java Integration
-
-### Export Embeddings for Java
-
-```python
-from bilingual_embeddings.interop import JavaBridge
-
-config = {
-    'java_interop': {
-        'classpath': './java/lib/*'
-    }
-}
-
-bridge = JavaBridge(config)
-
-# Export in Word2Vec format
-bridge.export_embeddings_to_java(
-    embedding,
-    './embeddings_for_java.txt',
-    format='text'
-)
-```
-
-### Call Java Methods
-
-```python
-with JavaBridge(config) as bridge:
-    # Call Java tokenizer
-    tokens = bridge.call_java_method(
-        'org.bhaashik.tokenizer.Tokenizer',
-        'tokenize',
-        'Sample text to tokenize'
-    )
-```
-
-## Django Integration
-
-### Generate Django App
-
-```python
-from bilingual_embeddings.interop import DjangoAPI
-
-config = {'django_api': {'export_format': 'json'}}
-api = DjangoAPI(config)
-
-# Generate complete Django app
-api.generate_django_app('./my_django_app')
-
-# Export embeddings
-api.export_embeddings(
-    source_embedding,
-    target_embedding,
-    './my_django_app/data/embeddings'
-)
-```
-
-### Use in Django Project
-
-1. Copy generated app to your Django project
-2. Add to `INSTALLED_APPS` in settings.py
-3. Include URLs:
-```python
-urlpatterns = [
-    path('api/embeddings/', include('bilingual_embeddings_api.urls')),
-]
-```
-
-4. Access API:
 ```bash
-curl http://localhost:8000/api/embeddings/translate/?word=hello&top_k=5
+# Language identification (rule-based Indic detector)
+be-langid --input corpus.txt --backend indic --src-lang mai --tgt-lang hin
+
+# Sentence-pair similarity (LaBSE — auto-downloads ~1.9 GB on first run)
+be-similarity --src src.txt --tgt tgt.txt --model labse --threshold 0.5 --stats
+
+# Neural word alignment (awesome-align — auto-downloads ~680 MB on first run)
+be-word-align --src src.txt --tgt tgt.txt --device cuda --output alignments.txt
+
+# Parallel corpus repair
+be-repair-corpus -i corpus.txt -s mai -t hin
 ```
 
-## Advanced Features
+---
 
-### Use FastText for OOV Words
+## 7. Next Steps
 
-```python
-config.set('embedding.model_type', 'fasttext')
-config.set('embedding.min_n', 3)
-config.set('embedding.max_n', 6)
-```
-
-### Use Transformer Embeddings
-
-```python
-config.set('embedding.model_type', 'transformer')
-config.set('embedding.model_name', 'bert-base-multilingual-cased')
-```
-
-### Custom Preprocessing
-
-```python
-from bilingual_embeddings.data import TextPreprocessor
-
-preprocessor = TextPreprocessor(
-    lowercase=True,
-    remove_punctuation=True,
-    normalize_unicode=True
-)
-
-cleaned_text = preprocessor.preprocess("Your text here!")
-```
-
-### Evaluate Dictionary
-
-```python
-from bilingual_embeddings.dictionary import DictionaryEvaluator
-
-evaluator = DictionaryEvaluator(config.config)
-metrics = evaluator.evaluate(
-    generated_dictionary,
-    gold_dictionary,
-    k_values=[1, 5, 10]
-)
-
-print(f"Precision@1: {metrics['precision@1']:.4f}")
-print(f"MRR: {metrics['mrr']:.4f}")
-```
-
-## Troubleshooting
-
-### ImportError: No module named 'gensim'
-
-Install missing dependencies:
-```bash
-pip install gensim
-```
-
-### Memory Error with Large Embeddings
-
-Use lower dimension:
-```python
-config.set('embedding.dimension', 100)  # Instead of 300
-```
-
-### Visualization Not Working
-
-Install visualization dependencies:
-```bash
-pip install matplotlib scikit-learn
-pip install umap-learn  # For UMAP
-```
-
-### Java Integration Issues
-
-Ensure JPype is installed:
-```bash
-pip install jpype1
-```
-
-Set correct Java classpath in config.
-
-## Next Steps
-
-1. Read [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) for detailed architecture
-2. Check [examples/](examples/) for more usage examples
-3. See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines
-4. Explore the API documentation (coming soon)
-
-## Getting Help
-
-- Open an issue on GitHub
-- Check existing issues for solutions
-- Read the code documentation (docstrings)
-
-## Resources
-
-- Example data: `examples/create_sample_data.py`
-- Configuration template: `config.example.yaml`
-- Basic example: `examples/basic_usage.py`
-- Advanced example: `examples/advanced_usage.py`
+- Full installation details: [INSTALLATION.md](INSTALLATION.md)
+- Hardware-specific setup: [SETUP_GUIDE.md](SETUP_GUIDE.md)
+- Corpus repair guide: [CORPUS_REPAIR_GUIDE.md](CORPUS_REPAIR_GUIDE.md)
+- Language ID guide: [LANGID_GUIDE.md](LANGID_GUIDE.md)
+- Adversarial alignment: [ADVERSARIAL_ALIGNMENT_GUIDE.md](ADVERSARIAL_ALIGNMENT_GUIDE.md)
+- Config reference: `config.example.yaml`

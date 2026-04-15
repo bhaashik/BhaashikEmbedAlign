@@ -12,9 +12,27 @@ Complete installation guide for BilingualEmbeddings framework on different platf
 - [Platform-Specific Instructions](#platform-specific-instructions)
 - [Installing Optional Components](#installing-optional-components)
 - [Verifying Installation](#verifying-installation)
+- [Running Tests After Installation](#running-tests-after-installation)
 - [Automated Setup](#automated-setup)
 - [Building from Source](#building-from-source)
 - [Troubleshooting](#troubleshooting)
+
+---
+
+## Estimated Setup Times by Hardware
+
+These are wall-clock estimates for a first-time install on a clean machine.  Times assume a stable broadband connection (~100 Mbps).  Conda environment creation is heavily I/O-bound; HPC clusters with network filesystems (NFS/Lustre) are often *slower* than local-SSD machines despite having more cores.
+
+| Step | HPC (NFS, A100) | Titan V desktop | GTX 1070 laptop (i7, 32 GB RAM) | Colab (T4 GPU) |
+|------|:-----------:|:---------------:|:---:|:----:|
+| `conda env create -f environment.yml` | 15–30 min | 5–15 min | 12–25 min | — ¹ |
+| `pip install -e ".[all]"` (pip path) | 4–10 min | 3–8 min | 6–15 min | 4–8 min |
+| `python setup_project.py --all` | 1–3 min | 2–5 min | 2–6 min | 1–2 min |
+| `pytest` (full test suite) | 3–8 min | 2–5 min | 5–12 min | 4–10 min |
+| **Total (conda path)** | **20–40 min** | **10–25 min** | **20–45 min** | — |
+| **Total (pip path)** | **8–20 min** | **7–18 min** | **14–33 min** | **9–20 min** |
+
+¹ Colab resets between sessions; use the `pip install` path (see [Method 2](#method-2-pip--virtualenv) or the Colab notebook cells).  The conda path is not recommended on Colab.
 
 ---
 
@@ -28,18 +46,22 @@ git clone https://github.com/bhaashik/BilingualEmbeddings.git
 cd BilingualEmbeddings
 
 # 2. Create conda environment from file
+# ⏱ HPC: 15–30 min | Titan V: 5–15 min | GTX 1070 laptop: 12–25 min
 conda env create -f environment.yml
 
 # 3. Activate the environment
 conda activate BilingualEmbeddings
 
 # 4. Run automated setup (downloads models, data, etc.)
+#    Also runs smoke tests at the end — expect "146 passed, ~27 skipped, 0 failed"
+# ⏱ All platforms: 1–6 min  (FastText model ~900 KB + NLTK data)
 python setup_project.py --all
 
 # 5. Verify installation
 python setup_project.py --verify
 
-# 6. Run tests
+# 6. (Optional) Full test suite with coverage
+# ⏱ HPC: 3–8 min | Titan V: 2–5 min | GTX 1070 laptop: 5–12 min | Colab: 4–10 min
 pytest
 
 # 7. Try an example
@@ -80,6 +102,8 @@ git clone https://github.com/bhaashik/BilingualEmbeddings.git
 cd BilingualEmbeddings
 
 # Create conda environment from YAML file
+# ⏱ HPC (NFS): 15–30 min | Titan V desktop: 5–15 min | GTX 1070 laptop: 12–25 min
+# Tip: on HPC, run this in an interactive job node, not the login node.
 conda env create -f environment.yml
 
 # Activate environment
@@ -90,6 +114,7 @@ conda activate BilingualEmbeddings
 
 ```bash
 # Download models and setup directories
+# ⏱ All hardware: 1–6 min  (network-bound; faster on HPC/Colab with datacenter links)
 python setup_project.py --all
 
 # Or setup specific components:
@@ -100,8 +125,9 @@ python setup_project.py --models --nltk --data
 
 ```bash
 python setup_project.py --verify
+
+# ⏱ pytest: HPC 3–8 min | Titan V 2–5 min | GTX 1070 laptop 5–12 min
 pytest
-```
 
 ---
 
@@ -133,10 +159,12 @@ git clone https://github.com/bhaashik/BilingualEmbeddings.git
 cd BilingualEmbeddings
 
 # Option A: Minimal installation (core features only)
+# ⏱ HPC: 2–5 min | Titan V: 2–4 min | GTX 1070 laptop: 3–7 min | Colab: 1–3 min
 pip install -r requirements.txt
 pip install -e .
 
 # Option B: Full installation (all features)
+# ⏱ HPC: 4–10 min | Titan V: 3–8 min | GTX 1070 laptop: 6–15 min | Colab: 4–8 min
 pip install -r requirements-full.txt
 pip install -e .
 
@@ -151,9 +179,9 @@ pip install -e .
 #### Step 3: Setup and Verify
 
 ```bash
+# ⏱ 1–6 min on all hardware
 python setup_project.py --all
 python setup_project.py --verify
-```
 
 ---
 
@@ -285,15 +313,22 @@ For GPU acceleration with PyTorch:
 nvidia-smi
 
 # Install PyTorch with CUDA support
-# For CUDA 11.8:
+# For CUDA 11.8 (GTX 1070 laptop uses CUDA 11.8):
+# ⏱ HPC: 3–6 min | Titan V / GTX 1070 laptop: 4–8 min | Colab: 2–4 min  (~2 GB wheel)
 pip install torch --index-url https://download.pytorch.org/whl/cu118
 
-# For CUDA 12.1:
+# For CUDA 12.1 (Titan V desktop uses CUDA 12.1):
 pip install torch --index-url https://download.pytorch.org/whl/cu121
 
 # Verify GPU is available
 python -c "import torch; print(f'CUDA available: {torch.cuda.is_available()}')"
 ```
+
+> **Hardware notes:**
+> - **Titan V** (Volta, CC 7.0, CUDA 12.1): use `cu121` wheel; supports `float16`.
+> - **GTX 1070 laptop** (Pascal, CC 6.1, CUDA 11.8): use `cu118` wheel; supports `float16` only — never use `bfloat16`.
+> - **Colab T4** (Turing, CC 7.5): default Colab runtime already has PyTorch installed; skip this step.
+> - **HPC A100/V100**: load the matching CUDA module first (`module load cuda/12.x`) then run the pip install.
 
 ### Language Models
 
@@ -378,6 +413,122 @@ python examples/basic_usage.py
 
 ---
 
+## Running Tests After Installation
+
+Run the test suite on every new system to confirm that the installed environment
+actually works, and to identify which optional components are missing.  The suite
+is written so that missing libraries or absent models cause individual tests to
+**skip** rather than fail, so a clean install always produces zero failures even
+if not every optional feature is available.
+
+### Quick start
+
+```bash
+# Fastest check — no model downloads, no GPU, finishes in < 30 s
+python setup_project.py --test
+
+# Same thing, directly with pytest
+pytest -m "not slow and not requires_model and not requires_gpu" --no-cov -q
+
+# Full suite — all tests, some skips expected
+python setup_project.py --test-full
+
+# Full suite directly (coverage included)
+pytest
+```
+
+`--all` (the standard first-time setup command) automatically runs the smoke
+suite at the end, so you normally get a test run for free:
+
+```bash
+python setup_project.py --all   # setup + smoke tests in one step
+```
+
+### Test markers
+
+Tests are tagged with markers that control when they run:
+
+| Marker | Meaning | Skipped automatically by `--test` |
+|--------|---------|-----------------------------------|
+| *(none)* | Core logic — always runs | No |
+| `slow` | Takes >10 s (large corpus, long training loop) | Yes |
+| `requires_model` | Needs a downloaded model file (FastText LID, mBERT, etc.) | Yes |
+| `requires_gpu` | Must run on CUDA hardware | Yes |
+
+Filter markers yourself:
+
+```bash
+pytest -m "not slow"                                    # skip only slow tests
+pytest -m "not requires_model and not requires_gpu"     # skip model + GPU tests
+pytest -m requires_model                                # run only model tests (after --models)
+```
+
+### Understanding the skip summary
+
+After every run, `setup_project.py --test` (and `--test-full`) prints a
+categorised skip summary with suggested remediation commands:
+
+```
+[INFO] Skip summary (run the suggested commands to reduce skips):
+  transformers/PyTorch                →  pip install -e ".[transformers]"
+  GlotLID (langid)                    →  pip install -e ".[langid]"
+  model download                      →  python setup_project.py --models
+  GPU hardware                            (only runs on CUDA hardware)
+  3 parametric/intentional skip(s)        (normal — no action needed)
+```
+
+Parametric skips are intentional: they occur in parametrised tests that check
+hardware-specific behaviour (e.g. "only applies to GTX 1070 setting") and do
+not represent missing functionality.
+
+### Progressive installation
+
+Install optional feature groups one at a time and re-run tests to verify each:
+
+```bash
+# Step 1: core tests (always pass on a fresh install)
+python setup_project.py --test
+
+# Step 2: add transformer-based word alignment
+pip install -e ".[transformers]"
+python setup_project.py --test
+
+# Step 3: add language identification backends
+pip install -e ".[langid]"
+python setup_project.py --test
+
+# Step 4: add LaBSE / corpus-repair similarity models
+pip install -e ".[corpus-repair]"
+python setup_project.py --test
+
+# Step 5: download language ID models (needed for requires_model tests)
+python setup_project.py --models
+pytest -m requires_model --no-cov -q
+
+# Step 6: full suite with coverage
+pytest
+```
+
+### Expected results on a minimal install
+
+On a bare `pip install -e .` (no optional groups):
+
+```
+146 passed, 27 skipped   ← target; 0 failures
+```
+
+After installing all optional groups (`pip install -e ".[all]"`):
+
+```
+146 passed, 27 skipped   ← parametric skips remain (intentional)
+```
+
+The 27 skips that always remain are parametrised test variants that only apply
+to a specific hardware profile or are explicitly guarded behind
+`requires_model`/`requires_gpu` markers.
+
+---
+
 ## Automated Setup
 
 The `setup_project.py` script automates common setup tasks:
@@ -388,7 +539,7 @@ The `setup_project.py` script automates common setup tasks:
 # Show help
 python setup_project.py --help
 
-# Setup everything
+# Setup everything (includes smoke tests at the end)
 python setup_project.py --all
 
 # Setup specific components
@@ -400,8 +551,11 @@ python setup_project.py --data        # Create directories and sample data
 # Verify installation
 python setup_project.py --verify
 
-# Run tests
+# Run smoke tests (fast — no model downloads or GPU required)
 python setup_project.py --test
+
+# Run full test suite (expects skips for missing optional libraries)
+python setup_project.py --test-full
 
 # Custom spaCy models
 python setup_project.py --spacy --spacy-models en_core_web_sm de_core_news_sm
@@ -417,7 +571,7 @@ python setup_project.py --spacy --spacy-models en_core_web_sm de_core_news_sm
 - ✓ Creates sample data files
 - ✓ Copies config.example.yaml to config.yaml
 - ✓ Verifies all dependencies are installed
-- ✓ Optionally runs tests
+- ✓ Runs smoke tests and prints a categorised skip summary with suggested fixes
 
 ---
 
