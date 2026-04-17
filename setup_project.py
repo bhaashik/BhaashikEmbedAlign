@@ -38,6 +38,13 @@ def resolve_base_dir() -> Path:
     return Path(os.environ.get("BASE_DIR", "~/nlp_resources")).expanduser()
 
 
+def resolve_lowres_data_root() -> Path:
+    """Resolve the canonical downloader-owned data root."""
+    return Path(
+        os.environ.get("BHAASHIK_LOWRES_DATA_ROOT", os.environ.get("BASE_DIR", "~/nlp_resources"))
+    ).expanduser()
+
+
 class ProjectSetup:
     """Main setup class for BilingualEmbeddings project."""
 
@@ -46,6 +53,7 @@ class ProjectSetup:
         self.project_root = Path(__file__).parent
         self.config_path = config_path or self.project_root / "config.example.yaml"
         self.base_dir = resolve_base_dir()
+        self.lowres_data_root = resolve_lowres_data_root()
         self.models_dir = self.base_dir / "models" / "bilingual_embeddings"
         self.data_dir = self.project_root / "data"
         self.cache_dir = self.base_dir / "cache" / "bilingual_embeddings"
@@ -431,6 +439,7 @@ class ProjectSetup:
         print("\nProject directories:")
         print(f"  • Project root: {self.project_root}")
         print(f"  • Shared base directory: {self.base_dir}")
+        print(f"  • Canonical lowres-data root: {self.lowres_data_root}")
         print(f"  • Data directory: {self.data_dir}")
         print(f"  • External models directory: {self.models_dir}")
         print(f"  • External cache directory: {self.cache_dir}")

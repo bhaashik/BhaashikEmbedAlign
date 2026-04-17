@@ -190,6 +190,7 @@ Pre-download MuRIL before a training run (useful on HPC with no outbound interne
 ```bash
 # Shared artifact root for downloaded resources
 export BASE_DIR="$HOME/nlp_resources"
+export BHAASHIK_LOWRES_DATA_ROOT="$BASE_DIR"
 export HF_HOME="$BASE_DIR/cache/huggingface"
 export TRANSFORMERS_CACHE="$BASE_DIR/cache/transformers"
 
@@ -205,9 +206,12 @@ print('MuRIL cached.')
 On HPC or multi-project setups, keep HuggingFace downloads under the shared base directory:
 ```bash
 export BASE_DIR="$HOME/nlp_resources"
+export BHAASHIK_LOWRES_DATA_ROOT="$BASE_DIR"
 export HF_HOME="$BASE_DIR/cache/huggingface"
 export TRANSFORMERS_CACHE="$BASE_DIR/cache/transformers"
 ```
+
+When shared corpora or pretrained resources are downloaded by `NLPLowResLangDataCollection`, point `BHAASHIK_LOWRES_DATA_ROOT` at the same root and consume those artifacts from there instead of duplicating downloads inside this repo.
 
 ---
 

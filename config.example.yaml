@@ -7,6 +7,9 @@ languages:
   target: hi
 
 # Data paths
+# Use BHAASHIK_LOWRES_DATA_ROOT / BASE_DIR for downloader-owned corpora when
+# reusing NLPLowResLangDataCollection outputs. Keep derived embeddings and
+# project-local outputs inside this repo.
 data:
   parallel_corpus_path: ./data/parallel_corpus.txt
   comparable_corpus_path: null

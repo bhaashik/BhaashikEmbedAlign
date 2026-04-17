@@ -9,6 +9,11 @@ A comprehensive framework for creating bilingual word embeddings for less-resour
 
 BilingualEmbeddings enables researchers and developers to create high-quality bilingual word embeddings for language pairs with limited resources. The framework supports multiple embedding algorithms, alignment techniques, and provides extensive tools for dictionary generation, WordNet creation, visualization, and integration with external systems.
 
+Shared heavy artifacts:
+- `NLPLowResLangDataCollection` should be treated as the canonical owner for downloaded shared corpora/models.
+- Use `BHAASHIK_LOWRES_DATA_ROOT` or `BASE_DIR` to point this project at those shared downloads.
+- Keep repo-local outputs such as trained bilingual embeddings, mappings, and reports under this project’s own `models/` and `output/` directories.
+
 ### Key Features
 
 - **Multiple Embedding Models**: Word2Vec, FastText, Transformer-based embeddings
