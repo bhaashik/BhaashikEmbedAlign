@@ -8,8 +8,16 @@ If you just want to get started quickly:
 
 ```bash
 git clone https://github.com/bhaashik/BilingualEmbeddings.git && cd BilingualEmbeddings
+# ⏱ HPC: 15–30 min | Titan V: 5–15 min | GTX 1070 laptop: 12–25 min | Colab: use pip (see below)
 conda env create -f environment.yml && conda activate BilingualEmbeddings
+# ⏱ 1–6 min on all hardware
 python setup_project.py --all && python examples/basic_usage.py
+```
+
+**Colab / pip-only alternative** (paste into a notebook cell):
+```bash
+# ⏱ Colab T4: 4–8 min  (must re-run each session — Colab resets on disconnect)
+pip install -e ".[all]" && python setup_project.py --all
 ```
 
 ## What's Included in This Repository
@@ -60,24 +68,33 @@ This project includes everything you need for a reproducible setup:
 
 ```bash
 # 1. Install Miniconda (if not installed)
+# ⏱ ~2–3 min on all hardware
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
 
-# 2. Clone repository
+# 2. Clone repository  (~few seconds)
 git clone https://github.com/bhaashik/BilingualEmbeddings.git
 cd BilingualEmbeddings
 
 # 3. Create environment from YAML
+# ⏱ HPC (NFS filesystem): 15–30 min
+# ⏱ Titan V desktop (local SSD):  5–15 min
+# ⏱ GTX 1070 laptop (i7, 32 GB):  12–25 min
+# ⏱ Colab T4: not recommended — use pip install instead (see Method 2)
+# Tip on HPC: submit as a short interactive job, not from the login node.
 conda env create -f environment.yml
 
-# 4. Activate environment
+# 4. Activate environment  (~instant)
 conda activate BilingualEmbeddings
 
 # 5. Run automated setup
+# ⏱ All platforms: 1–6 min  (downloads ~10 MB of models and NLTK data)
 python setup_project.py --all
 
 # 6. Verify everything works
 python setup_project.py --verify
+
+# ⏱ HPC: 3–8 min | Titan V: 2–5 min | GTX 1070 laptop: 5–12 min | Colab T4: 4–10 min
 pytest
 ```
 
@@ -91,28 +108,31 @@ pytest
 
 ### Method 2: pip + virtualenv
 
-**Best for**: Quick testing, CI/CD, lightweight installations
+**Best for**: Quick testing, CI/CD, lightweight installations, Google Colab
 
 ```bash
-# 1. Create virtual environment
+# 1. Create virtual environment  (~instant)
 python3 -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 
-# 2. Clone repository
+# 2. Clone repository  (~few seconds)
 git clone https://github.com/bhaashik/BilingualEmbeddings.git
 cd BilingualEmbeddings
 
 # 3. Install package with dependencies
 # Option A: Minimal (core only)
+# ⏱ HPC: 2–5 min | Titan V: 2–4 min | GTX 1070 laptop: 3–7 min | Colab T4: 1–3 min
 pip install -r requirements.txt && pip install -e .
 
-# Option B: Full (all features)
+# Option B: Full (all features — includes PyTorch, transformers, sentence-transformers)
+# ⏱ HPC: 4–10 min | Titan V: 3–8 min | GTX 1070 laptop: 6–15 min | Colab T4: 4–8 min
 pip install -r requirements-full.txt && pip install -e .
 
 # Option C: Specific features
 pip install -e ".[transformers,langid,corpus-repair]"
 
 # 4. Run automated setup
+# ⏱ All platforms: 1–6 min
 python setup_project.py --all
 ```
 
@@ -164,10 +184,10 @@ When you run `python setup_project.py --all`:
 
 1. ✓ **Downloads FastText model** (~900 KB)
    - Model: lid.176.bin (176 languages)
-   - Location: `~/.fasttext/lid.176.bin`
+   - Location: `$BASE_DIR/models/fasttext/lid.176.bin`
 
 2. ✓ **Sets up GlotLID cache**
-   - Cache location: `~/.cache/glotlid/`
+   - Cache location: `$BASE_DIR/cache/glotlid/`
    - Models downloaded on first use
 
 3. ✓ **Downloads NLTK data**
@@ -198,6 +218,14 @@ When you run `python setup_project.py --all`:
    - Checks all required packages
    - Tests optional packages
    - Verifies bilingual_embeddings package
+
+External downloads use a shared base directory:
+
+```bash
+export BASE_DIR="$HOME/nlp_resources"
+```
+
+Repo-local outputs such as `models/bilingual/` remain inside the project checkout.
 
 8. ✓ **Runs tests** (if --test specified)
 

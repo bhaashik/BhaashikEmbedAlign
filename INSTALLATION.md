@@ -680,7 +680,7 @@ python -c "import glotlid; model = glotlid.LanguageIdentification()"
 #### 6. FastText Model Not Found
 
 ```
-FileNotFoundError: [Errno 2] No such file or directory: '~/.fasttext/lid.176.bin'
+FileNotFoundError: [Errno 2] No such file or directory: '$BASE_DIR/models/fasttext/lid.176.bin'
 ```
 
 **Solution**: Run automated setup
@@ -782,10 +782,11 @@ deactivate
 rm -rf venv/
 
 # Remove downloaded models and cache
-rm -rf ~/.bilingual_embeddings
-rm -rf ~/.cache/bilingual_embeddings
-rm -rf ~/.cache/glotlid
-rm -rf ~/.fasttext
+export BASE_DIR="${BASE_DIR:-$HOME/nlp_resources}"
+rm -rf "$BASE_DIR/cache/bilingual_embeddings"
+rm -rf "$BASE_DIR/cache/glotlid"
+rm -rf "$BASE_DIR/models/bilingual_embeddings"
+rm -rf "$BASE_DIR/models/fasttext"
 ```
 
 ---

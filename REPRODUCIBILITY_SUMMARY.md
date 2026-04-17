@@ -294,13 +294,13 @@ BilingualEmbeddings/
 ## External Models Downloaded
 
 ### FastText Language ID
-- **File**: `~/.fasttext/lid.176.bin`
+- **File**: `$BASE_DIR/models/fasttext/lid.176.bin`
 - **Size**: ~900 KB
 - **Languages**: 176
 - **Download**: Automated by setup_project.py
 
 ### GlotLID
-- **Location**: `~/.cache/glotlid/`
+- **Location**: `$BASE_DIR/cache/glotlid/`
 - **Download**: Automatic on first use
 - **Note**: setup_project.py creates cache directory
 

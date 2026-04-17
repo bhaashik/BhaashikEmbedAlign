@@ -180,15 +180,20 @@ These models are downloaded automatically the first time you run a command that 
 
 | Model | Size | Downloaded by | Cache location |
 |-------|------|---------------|----------------|
-| `google/muril-base-cased` | ~900 MB | `be-train` Phase 1 | `~/.cache/huggingface/hub/` |
-| `aneuraz/awesome-align-with-co` | ~680 MB | `be-word-align` | `~/.cache/huggingface/hub/` |
-| `sentence-transformers/LaBSE` | ~1.9 GB | `be-similarity --model labse` | `~/.cache/huggingface/hub/` |
-| `fasttext/lid.176.bin` | ~900 KB | `setup_project.py --models` | `~/.fasttext/` |
+| `google/muril-base-cased` | ~900 MB | `be-train` Phase 1 | `$BASE_DIR/cache/huggingface/hub/` |
+| `aneuraz/awesome-align-with-co` | ~680 MB | `be-word-align` | `$BASE_DIR/cache/huggingface/hub/` |
+| `sentence-transformers/LaBSE` | ~1.9 GB | `be-similarity --model labse` | `$BASE_DIR/cache/huggingface/hub/` |
+| `fasttext/lid.176.bin` | ~900 KB | `setup_project.py --models` | `$BASE_DIR/models/fasttext/` |
 
 Pre-download MuRIL before a training run (useful on HPC with no outbound internet on compute nodes):
 
 ```bash
-# Pre-cache MuRIL to ~/.cache/huggingface/hub/
+# Shared artifact root for downloaded resources
+export BASE_DIR="$HOME/nlp_resources"
+export HF_HOME="$BASE_DIR/cache/huggingface"
+export TRANSFORMERS_CACHE="$BASE_DIR/cache/transformers"
+
+# Pre-cache MuRIL to $HF_HOME/hub/
 python -c "
 from transformers import AutoTokenizer, AutoModel
 AutoTokenizer.from_pretrained('google/muril-base-cased')
@@ -197,9 +202,11 @@ print('MuRIL cached.')
 "
 ```
 
-On HPC, copy `~/.cache/huggingface/` to a shared project directory and set:
+On HPC or multi-project setups, keep HuggingFace downloads under the shared base directory:
 ```bash
-export HF_HOME=/path/to/shared/hf_cache
+export BASE_DIR="$HOME/nlp_resources"
+export HF_HOME="$BASE_DIR/cache/huggingface"
+export TRANSFORMERS_CACHE="$BASE_DIR/cache/transformers"
 ```
 
 ---

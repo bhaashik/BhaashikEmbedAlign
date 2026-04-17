@@ -1,8 +1,10 @@
 """Download pre-trained FastText word vectors from fasttext.cc.
 
-Vectors are cached in ``~/.bilingual_embeddings/models/`` by default.
+Vectors are cached under ``$BASE_DIR/models/fasttext/`` by default, where
+``BASE_DIR`` defaults to ``~/nlp_resources``.
 """
 
+import os
 from pathlib import Path
 import gzip
 import hashlib
@@ -16,7 +18,9 @@ FASTTEXT_BASE_URL = (
     "https://dl.fbaipublicfiles.com/fasttext/vectors-crawl"
 )
 
-DEFAULT_CACHE_DIR = Path.home() / ".bilingual_embeddings" / "models"
+def _default_cache_dir() -> Path:
+    base_dir = Path(os.environ.get("BASE_DIR", "~/nlp_resources")).expanduser()
+    return base_dir / "models" / "fasttext"
 
 
 def _progress_hook(block_num: int, block_size: int, total_size: int) -> None:
@@ -45,14 +49,15 @@ def download_fasttext_vectors(
     Args:
         lang_code: ISO 639 language code (e.g. ``'hi'``, ``'bho'``).
         output_dir: Directory to store the ``.bin`` file.  Defaults to
-            ``~/.bilingual_embeddings/models/``.
+            ``$BASE_DIR/models/fasttext/`` with ``BASE_DIR`` defaulting to
+            ``~/nlp_resources``.
         force: Re-download even if the file already exists.
 
     Returns:
         Path to the uncompressed ``.bin`` file.
     """
     if output_dir is None:
-        output_dir = DEFAULT_CACHE_DIR
+        output_dir = _default_cache_dir()
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -112,7 +117,7 @@ def ensure_fasttext_vectors(
         return emb_path
 
     # Check cache
-    cached = DEFAULT_CACHE_DIR / f"cc.{lang_code}.300.bin"
+    cached = _default_cache_dir() / f"cc.{lang_code}.300.bin"
     if cached.exists():
         return str(cached)
 

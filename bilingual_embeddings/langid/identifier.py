@@ -98,14 +98,14 @@ class LanguageIdentifier:
             if self.model_path:
                 self.model = fasttext.load_model(self.model_path)
             else:
-                # Try to download default model
                 import os
-                model_path = os.path.expanduser('~/.fasttext/lid.176.bin')
+                base_dir = os.path.expanduser(os.environ.get('BASE_DIR', '~/nlp_resources'))
+                model_path = os.path.join(base_dir, 'models', 'fasttext', 'lid.176.bin')
 
                 if not os.path.exists(model_path):
                     self.logger.warning(
                         f"FastText model not found at {model_path}. "
-                        "Download from: https://fasttext.cc/docs/en/language-identification.html"
+                        "Run `python setup_project.py --models` or set --model-path explicitly."
                     )
                     raise FileNotFoundError(f"Model not found: {model_path}")
 

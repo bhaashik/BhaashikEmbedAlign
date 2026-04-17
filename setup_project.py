@@ -33,6 +33,11 @@ import subprocess
 import shutil
 
 
+def resolve_base_dir() -> Path:
+    """Resolve the shared external-artifact base directory."""
+    return Path(os.environ.get("BASE_DIR", "~/nlp_resources")).expanduser()
+
+
 class ProjectSetup:
     """Main setup class for BilingualEmbeddings project."""
 
@@ -40,9 +45,10 @@ class ProjectSetup:
         """Initialize setup with optional config file."""
         self.project_root = Path(__file__).parent
         self.config_path = config_path or self.project_root / "config.example.yaml"
-        self.models_dir = Path.home() / ".bilingual_embeddings" / "models"
+        self.base_dir = resolve_base_dir()
+        self.models_dir = self.base_dir / "models" / "bilingual_embeddings"
         self.data_dir = self.project_root / "data"
-        self.cache_dir = Path.home() / ".cache" / "bilingual_embeddings"
+        self.cache_dir = self.base_dir / "cache" / "bilingual_embeddings"
 
         # Create directories
         self.models_dir.mkdir(parents=True, exist_ok=True)
@@ -98,7 +104,7 @@ class ProjectSetup:
         """Download FastText language identification model."""
         self.print_status("Setting up FastText language ID model...")
 
-        fasttext_dir = Path.home() / ".fasttext"
+        fasttext_dir = self.base_dir / "models" / "fasttext"
         fasttext_dir.mkdir(exist_ok=True)
         model_path = fasttext_dir / "lid.176.bin"
 
@@ -113,7 +119,7 @@ class ProjectSetup:
     def setup_glotlid_model(self):
         """Setup GlotLID model (auto-downloaded on first use)."""
         self.print_status("GlotLID models will be downloaded automatically on first use", "INFO")
-        glotlid_cache = Path.home() / ".cache" / "glotlid"
+        glotlid_cache = self.base_dir / "cache" / "glotlid"
         glotlid_cache.mkdir(parents=True, exist_ok=True)
         self.print_status(f"GlotLID cache directory: {glotlid_cache}", "SUCCESS")
         return True
@@ -424,9 +430,11 @@ class ProjectSetup:
 
         print("\nProject directories:")
         print(f"  • Project root: {self.project_root}")
+        print(f"  • Shared base directory: {self.base_dir}")
         print(f"  • Data directory: {self.data_dir}")
-        print(f"  • Models directory: {self.models_dir}")
-        print(f"  • Cache directory: {self.cache_dir}")
+        print(f"  • External models directory: {self.models_dir}")
+        print(f"  • External cache directory: {self.cache_dir}")
+        print(f"  • Project output models: {self.project_root / 'models'}")
 
         print("\nNext steps:")
         print("  1. Activate your conda environment:")

@@ -460,8 +460,9 @@ pip install -e .
 ### FastText Model Download
 ```bash
 # Download FastText language identification model
-mkdir -p ~/.fasttext
-cd ~/.fasttext
+export BASE_DIR="$HOME/nlp_resources"
+mkdir -p "$BASE_DIR/models/fasttext"
+cd "$BASE_DIR/models/fasttext"
 wget https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin
 ```
 
