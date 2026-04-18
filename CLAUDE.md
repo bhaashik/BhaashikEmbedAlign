@@ -207,8 +207,9 @@ be-repair-corpus -i corpus.txt -s en -t hi --alignment-method line
 
 ### Training Bilingual Embeddings from NLLB Data
 
-NLLB parallel data (downloaded to `input/nllb-parallel/`) is used to train per-language-pair
-FastText word vectors and Procrustes mappings:
+NLLB parallel data is used to train per-language-pair FastText word vectors and Procrustes
+mappings. Canonical location for downloaded corpora is `$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/`
+(managed by `NLPLowResLangDataCollection`); legacy fallback is `input/nllb-parallel/`.
 
 ```bash
 # Download NLLB parallel data from OPUS
@@ -222,7 +223,7 @@ python scripts/train_bilingual_embeddings.py --all --dim 200 --epoch 5
 python scripts/train_bilingual_embeddings.py --pair bho-hin
 ```
 
-Models are saved to `models/bilingual/{pair}/`:
+Models are saved to `models/bilingual/{pair}/` (inside this repo):
 - `fasttext.{src}.bin` — source language FastText (200-dim)
 - `fasttext.hi.bin` — target language FastText (200-dim)
 - `procrustes.{src}-hi.npz` — Procrustes mapping matrix (OrthogonalMapper format)
@@ -242,6 +243,35 @@ See `CORPUS_REPAIR_GUIDE.md` for full documentation.
 - **Alignments**: Pharaoh format (`0-0 1-1 2-2`)
 - **Dictionary**: JSON (`{"word": ["translation1", "translation2"]}`)
 - **Embeddings**: Binary, text, Pickle, HDF5
+
+## External Artifact Storage
+
+All downloaded/cached artifacts are stored under `$BASE_DIR` (defaults to `~/nlp_resources`):
+
+```
+$BASE_DIR/
+  models/
+    fasttext/          # FastText LID model (lid.176.bin) + CC word vectors (cc.{lang}.300.bin)
+    bilingual_embeddings/  # this project's own trained models
+  cache/
+    huggingface/       # HuggingFace model downloads (HF_HOME)
+    transformers/      # transformers cache (TRANSFORMERS_CACHE)
+    glotlid/           # GlotLID cache
+    bilingual_embeddings/
+```
+
+Project-local outputs (trained bilingual embeddings, Procrustes mappings, reports) live inside the repo under `models/` and `output/`.
+
+**`BHAASHIK_LOWRES_DATA_ROOT`** (or `$BASE_DIR`) is the canonical root for corpora and pretrained resources managed by the `NLPLowResLangDataCollection` project. When that project has already downloaded NLLB or other corpora, point this env var at its root and consume those artifacts instead of re-downloading.
+
+```bash
+export BASE_DIR="$HOME/nlp_resources"
+export BHAASHIK_LOWRES_DATA_ROOT="$BASE_DIR"    # same root as NLPLowResLangDataCollection
+export HF_HOME="$BASE_DIR/cache/huggingface"
+export TRANSFORMERS_CACHE="$BASE_DIR/cache/transformers"
+```
+
+All CLI tools auto-read `BASE_DIR` for default model paths. `setup_project.py` downloads into these locations.
 
 ## Optional Dependency Groups
 

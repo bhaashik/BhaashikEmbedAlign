@@ -8,8 +8,11 @@ Usage examples::
     # Identify language of every line using the default langid backend
     be-langid --input corpus.txt
 
-    # Use FastText LID model, output to file
+    # Use FastText LID model (auto-resolves from $BASE_DIR/models/fasttext/lid.176.bin)
     be-langid --input corpus.txt --output annotated.tsv --backend fasttext
+
+    # Use FastText with explicit model path
+    be-langid --input corpus.txt --backend fasttext --model-path /path/to/lid.176.bin
 
     # Filter: keep only Hindi lines with confidence >= 0.8
     be-langid --input corpus.txt --filter-lang hi --threshold 0.8 --keep-only
@@ -49,15 +52,22 @@ def _make_langid_detector(model_path: Optional[str], threshold: float):
 
 def _make_fasttext_detector(model_path: Optional[str], threshold: float):
     """Return (detect_fn) using the fasttext LID model."""
+    import os
+
     try:
         import fasttext
     except ImportError:
         raise ImportError("fasttext not installed: pip install fasttext-wheel")
 
     if not model_path:
-        raise ValueError(
-            "--model-path is required for --backend fasttext. "
-            "Download lid.176.bin from https://fasttext.cc/docs/en/language-identification.html"
+        base_dir = os.path.expanduser(os.environ.get("BASE_DIR", "~/nlp_resources"))
+        model_path = os.path.join(base_dir, "models", "fasttext", "lid.176.bin")
+
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(
+            f"FastText LID model not found at {model_path}.\n"
+            "Run:  python setup_project.py --models\n"
+            "Or set BASE_DIR to your shared nlp_resources root and re-run."
         )
 
     model = fasttext.load_model(model_path)
@@ -201,7 +211,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     det_grp.add_argument(
         "--model-path", metavar="PATH",
-        help="Path to backend model file (required for fasttext/glotlid).",
+        help="Path to backend model file. For fasttext, defaults to "
+             "$BASE_DIR/models/fasttext/lid.176.bin (BASE_DIR defaults to "
+             "~/nlp_resources); required for glotlid.",
     )
     det_grp.add_argument(
         "--threshold", "-t", type=float, default=0.0, metavar="FLOAT",

@@ -10,6 +10,8 @@ Usage examples::
     be-similarity --src src.txt --tgt tgt.txt --model labse --device cuda
 
     # Project's bilingual FastText + Procrustes (faster, no GPU required)
+    # Models are under $BASE_DIR/models/fasttext/ if trained outside this repo,
+    # or models/bilingual/{pair}/ if trained with scripts/train_bilingual_embeddings.py.
     be-similarity --src src.txt --tgt tgt.txt \\
         --model bilingual \\
         --src-lang mai --tgt-lang hin \\
@@ -198,11 +200,16 @@ def _build_parser() -> argparse.ArgumentParser:
     bi_grp.add_argument("--tgt-lang", metavar="LANG", default="hin",
                         help="Target language code. (default: hin)")
     bi_grp.add_argument("--src-emb", metavar="PATH",
-                        help="Path to source FastText .bin model.")
+                        help="Path to source FastText .bin model. "
+                             "Conventional location: $BASE_DIR/models/fasttext/cc.{src}.300.bin "
+                             "or models/bilingual/{pair}/fasttext.{src}.bin (project-trained).")
     bi_grp.add_argument("--tgt-emb", metavar="PATH",
-                        help="Path to target FastText .bin model.")
+                        help="Path to target FastText .bin model. "
+                             "Conventional location: $BASE_DIR/models/fasttext/cc.{tgt}.300.bin "
+                             "or models/bilingual/{pair}/fasttext.hi.bin (project-trained).")
     bi_grp.add_argument("--mapping", metavar="PATH",
-                        help="Path to Procrustes mapping .npz file.")
+                        help="Path to Procrustes mapping .npz file. "
+                             "Conventional location: models/bilingual/{pair}/procrustes.{pair}.npz")
 
     filt_grp = p.add_argument_group("Filtering and statistics")
     filt_grp.add_argument(

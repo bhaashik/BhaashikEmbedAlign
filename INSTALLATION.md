@@ -531,7 +531,19 @@ to a specific hardware profile or are explicitly guarded behind
 
 ## Automated Setup
 
-The `setup_project.py` script automates common setup tasks:
+The `setup_project.py` script automates common setup tasks.  All downloaded
+artifacts (FastText models, HuggingFace cache, GlotLID) are stored under
+`$BASE_DIR` (defaults to `~/nlp_resources`).  Set `BASE_DIR` before running
+to share downloads with other projects or with the `NLPLowResLangDataCollection`
+project:
+
+```bash
+# Optional — point at an existing shared nlp_resources root
+export BASE_DIR="$HOME/nlp_resources"
+export BHAASHIK_LOWRES_DATA_ROOT="$BASE_DIR"   # shared with NLPLowResLangDataCollection
+export HF_HOME="$BASE_DIR/cache/huggingface"
+export TRANSFORMERS_CACHE="$BASE_DIR/cache/transformers"
+```
 
 ### Usage
 

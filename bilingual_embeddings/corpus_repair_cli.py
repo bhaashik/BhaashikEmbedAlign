@@ -90,12 +90,15 @@ def _build_parser() -> argparse.ArgumentParser:
             "  be-repair-corpus -d ./corpora/ -s en -t hi --dry-run -v\n\n"
             "  # Disable similarity, keep only langid\n"
             "  be-repair-corpus -i corpus.txt -s en -t hi --no-similarity\n\n"
-            "  # DP alignment with bilingual embeddings (auto-download)\n"
+            "  # DP alignment — auto-download FastText vectors to $BASE_DIR/models/fasttext/\n"
             "  be-repair-corpus -d ./corpora/ -s bho -t hin --alignment-method dp "
             "--download-embeddings\n\n"
-            "  # DP alignment with pre-downloaded FastText vectors\n"
-            "  be-repair-corpus -d ./corpora/ -s bho -t hin --alignment-method dp "
-            "--src-emb cc.bho.300.bin --tgt-emb cc.hi.300.bin\n"
+            "  # DP alignment with pre-downloaded FastText vectors (conventional path)\n"
+            "  be-repair-corpus -d ./corpora/ -s bho -t hin --alignment-method dp \\\n"
+            "    --src-emb $BASE_DIR/models/fasttext/cc.bho.300.bin \\\n"
+            "    --tgt-emb $BASE_DIR/models/fasttext/cc.hi.300.bin\n\n"
+            "  # Use corpora from NLPLowResLangDataCollection\n"
+            "  be-repair-corpus -d $BHAASHIK_LOWRES_DATA_ROOT/corpora/bho-hin/ -s bho -t hin\n"
         ),
     )
 
@@ -257,19 +260,24 @@ def _build_parser() -> argparse.ArgumentParser:
     biemb_group = parser.add_argument_group("bilingual embeddings")
     biemb_group.add_argument(
         "--src-emb", metavar="PATH",
-        help="Path to source-language FastText vectors (.bin)",
+        help="Path to source-language FastText vectors (.bin). "
+             "Conventional location: $BASE_DIR/models/fasttext/cc.{src}.300.bin",
     )
     biemb_group.add_argument(
         "--tgt-emb", metavar="PATH",
-        help="Path to target-language FastText vectors (.bin)",
+        help="Path to target-language FastText vectors (.bin). "
+             "Conventional location: $BASE_DIR/models/fasttext/cc.{tgt}.300.bin",
     )
     biemb_group.add_argument(
         "--mapping-path", metavar="PATH",
-        help="Path to save/load trained bilingual Procrustes mapping (.npz)",
+        help="Path to save/load trained bilingual Procrustes mapping (.npz). "
+             "Conventional location: models/bilingual/{pair}/procrustes.{pair}.npz",
     )
     biemb_group.add_argument(
         "--download-embeddings", action="store_true",
-        help="Auto-download FastText vectors from fasttext.cc if not found",
+        help="Auto-download FastText Common Crawl vectors from fasttext.cc; "
+             "stored under $BASE_DIR/models/fasttext/ (BASE_DIR defaults to ~/nlp_resources). "
+             "Run 'python setup_project.py --models' to pre-download the LID model.",
     )
 
     # -- Sentence repair -----------------------------------------------------
