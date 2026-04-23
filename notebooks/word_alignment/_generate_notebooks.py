@@ -219,7 +219,7 @@ class _AwesomeWrapper:
 
     def __init__(self, device: str, method: str = "inter",
                  align_layer: int = 8, threshold: float = 0.001):
-        from bilingual_embeddings.alignment.word_aligner import AwesomeAligner
+        from biembed.alignment.word_aligner import AwesomeAligner
         self._a = AwesomeAligner(
             device=device, method=method,
             align_layer=align_layer, softmax_threshold=threshold,
@@ -275,7 +275,7 @@ class _StatisticalWrapper:
     """Wraps StatisticalAligner with the BestAligner interface."""
 
     def __init__(self):
-        from bilingual_embeddings.alignment.aligners import StatisticalAligner
+        from biembed.alignment.aligners import StatisticalAligner
         self._a = StatisticalAligner({})
         self._trained = False
 
@@ -758,7 +758,7 @@ def _install_cells(setting: str, extra_pkgs: list = None) -> list:
         "    ('transformers',           'transformers'),\n"
         "    ('numpy',                  'numpy'),\n"
         "    ('matplotlib',             'matplotlib'),\n"
-        "    ('bilingual_embeddings',   'bilingual_embeddings'),\n"
+        "    ('biembed',                'biembed'),\n"
         "    ('simalign (optional)',    'simalign'),\n"
         "]\n"
         "\n"
@@ -988,7 +988,7 @@ def make_learning(setting: str) -> list:
         "The model (~700 MB) is downloaded and cached automatically on first run.\n"
     ))
     cells.append(code(
-        "from bilingual_embeddings.alignment.word_aligner import AwesomeAligner, pairs_to_pharaoh\n"
+        "from biembed.alignment.word_aligner import AwesomeAligner, pairs_to_pharaoh\n"
         "\n"
         "aligner = AwesomeAligner(\n"
         "    model_name='aneuraz/awesome-align-with-co',\n"
@@ -1043,7 +1043,7 @@ def make_learning(setting: str) -> list:
         "Many-to-one: `2-1 2-2` means source word 2 aligns to target words 1 and 2.\n"
     ))
     cells.append(code(
-        "from bilingual_embeddings.alignment.word_aligner import pairs_to_pharaoh, pharaoh_to_pairs\n"
+        "from biembed.alignment.word_aligner import pairs_to_pharaoh, pharaoh_to_pairs\n"
         "\n"
         "example = [(0,0),(1,0),(2,3),(4,2),(5,4)]\n"
         "s = pairs_to_pharaoh(example)\n"
@@ -1181,7 +1181,7 @@ def make_development(setting: str) -> list:
         "3. Select best aligner\n"
         "4. Single-pair and batch alignment\n"
         "5. File I/O pipeline\n"
-        "6. CLI (`be-word-align`)\n"
+        "6. CLI (`biembed-word-align`)\n"
         "7. Config save/load\n"
         "8. Cross-method comparison on a sentence pair\n"
         "9. Error handling & edge cases\n"
@@ -1216,7 +1216,7 @@ def make_development(setting: str) -> list:
     # ── Single pair ───────────────────────────────────────────────────────────
     cells.append(md("## 3. Single-Pair Alignment"))
     cells.append(code(
-        "from bilingual_embeddings.alignment.word_aligner import pairs_to_pharaoh, pharaoh_to_pairs\n"
+        "from biembed.alignment.word_aligner import pairs_to_pharaoh, pharaoh_to_pairs\n"
         "\n"
         "src = 'The quick brown fox jumps over the lazy dog .'.split()\n"
         "tgt = 'Le rapide renard brun saute par-dessus le chien paresseux .'.split()\n"
@@ -1311,14 +1311,14 @@ def make_development(setting: str) -> list:
 
     # ── CLI ───────────────────────────────────────────────────────────────────
     cells.append(md(
-        "## 6. CLI: `be-word-align`\n\n"
+        "## 6. CLI: `biembed-word-align`\n\n"
         "```bash\n"
         "# Pharaoh output to stdout\n"
-        "be-word-align --src src.txt --tgt tgt.txt\n\n"
+        "biembed-word-align --src src.txt --tgt tgt.txt\n\n"
         "# GPU, TSV format\n"
-        "be-word-align --src src.txt --tgt tgt.txt --device cuda --format tsv\n\n"
+        "biembed-word-align --src src.txt --tgt tgt.txt --device cuda --format tsv\n\n"
         "# Custom layer + method\n"
-        "be-word-align --src src.txt --tgt tgt.txt --layer 10 --method argmax\n"
+        "biembed-word-align --src src.txt --tgt tgt.txt --layer 10 --method argmax\n"
         "```\n\n"
         "Note: the CLI wraps `AwesomeAligner` directly. For SimAlign or Statistical,\n"
         "use the Python API.\n"
@@ -1334,7 +1334,7 @@ def make_development(setting: str) -> list:
             "    src_f.write_text('She went to the market .\\nThe child played .\\n')\n"
             "    tgt_f.write_text('वह बाजार गई .\\nबच्चा खेला .\\n')\n"
             "    result = subprocess.run(\n"
-            f"        ['be-word-align', '--src', str(src_f), '--tgt', str(tgt_f), '--device', DEVICE],\n"
+            f"        ['biembed-word-align', '--src', str(src_f), '--tgt', str(tgt_f), '--device', DEVICE],\n"
             "        capture_output=True, text=True\n"
             "    )\n"
             "    print('stdout:', result.stdout.strip())\n"
@@ -1350,7 +1350,7 @@ def make_development(setting: str) -> list:
     ))
     cells.append(code(_viz_code()))
     cells.append(code(
-        "from bilingual_embeddings.alignment.aligners import StatisticalAligner\n"
+        "from biembed.alignment.aligners import StatisticalAligner\n"
         "\n"
         "cmp_src = ['The', 'boy', 'ate', 'the', 'apple', '.']\n"
         "cmp_tgt = ['लड़के', 'ने', 'सेब', 'खाया', '.']\n"
@@ -1388,7 +1388,7 @@ def make_development(setting: str) -> list:
     cells.append(code(
         "import tempfile, json\n"
         "from pathlib import Path\n"
-        "from bilingual_embeddings.alignment.word_aligner import AwesomeAligner\n"
+        "from biembed.alignment.word_aligner import AwesomeAligner\n"
         "\n"
         "with tempfile.TemporaryDirectory() as d:\n"
         "    cfg = Path(d) / 'aligner'\n"
@@ -1412,7 +1412,7 @@ def make_development(setting: str) -> list:
         "| StatisticalAligner not trained | Raises `RuntimeError` with clear message |\n"
     ))
     cells.append(code(
-        "from bilingual_embeddings.alignment.word_aligner import AwesomeAligner\n"
+        "from biembed.alignment.word_aligner import AwesomeAligner\n"
         "a = AwesomeAligner(device=DEVICE); a.load_model()\n"
         "\n"
         "# Empty inputs\n"
@@ -1424,7 +1424,7 @@ def make_development(setting: str) -> list:
         "print(f'Long (300 words each): {len(long_p)} links (truncated to budget)')\n"
         "\n"
         "# StatisticalAligner before training\n"
-        "from bilingual_embeddings.alignment.aligners import StatisticalAligner\n"
+        "from biembed.alignment.aligners import StatisticalAligner\n"
         "stat = StatisticalAligner({})\n"
         "try:\n"
         "    stat.align(['hello'], ['नमस्ते'])\n"
@@ -1468,7 +1468,7 @@ def make_development(setting: str) -> list:
         cells.append(md(
             "## 11. Integration with BilingualEmbeddings Project\n\n"
             "```\n"
-            "Repaired parallel corpus (be-repair-corpus output)\n"
+            "Repaired parallel corpus (biembed-repair-corpus output)\n"
             "         │\n"
             "         ▼\n"
             "  Tokenize (whitespace split / indic tokenizer)\n"
@@ -1508,7 +1508,7 @@ def make_development(setting: str) -> list:
             "        print('No .bho.txt files found.')\n"
             "else:\n"
             "    print(f'Repaired corpus not found: {REPAIRED}')\n"
-            "    print('Run: be-repair-corpus -d ./corpora/ -s bho -t hin --merge')\n"
+            "    print('Run: biembed-repair-corpus -d ./corpora/ -s bho -t hin --merge')\n"
         ))
 
     return cells
@@ -1563,14 +1563,15 @@ def make_research(setting: str) -> list:
         "import matplotlib.pyplot as plt\n"
         "import time\n"
         "from collections import defaultdict\n"
-        "from bilingual_embeddings.alignment.word_aligner import (\n"
+        "from biembed.alignment.word_aligner import (\n"
         "    AwesomeAligner, pairs_to_pharaoh, pharaoh_to_pairs\n"
         ")\n"
-        "from bilingual_embeddings.alignment.aligners import (\n"
+        "from biembed.alignment.aligners import (\n"
         "    StatisticalAligner, NeuralAligner, HybridAligner\n"
         ")\n"
-        "from bilingual_embeddings.alignment import ADVERSARIAL_AVAILABLE\n"
-        "print(f'AdversarialAligner available: {ADVERSARIAL_AVAILABLE}')\n"
+        "from biembed.alignment import ADVERSARIAL_AVAILABLE, DEDICATED_ALIGNMENT_AVAILABLE\n"
+        "print(f'AdversarialAligner available  : {ADVERSARIAL_AVAILABLE}')\n"
+        "print(f'AlignmentTrainer available     : {DEDICATED_ALIGNMENT_AVAILABLE}')\n"
     ))
 
     # ── Method inventory ──────────────────────────────────────────────────────
@@ -1579,32 +1580,39 @@ def make_research(setting: str) -> list:
         "We probe every alignment method in the BilingualEmbeddings project and any\n"
         "additional packages installed in this environment.\n\n"
         "### Methods available in this project\n\n"
-        "| Class | File | Task | Deps |\n"
-        "|-------|------|------|------|\n"
-        "| `AwesomeAligner` | `alignment/word_aligner.py` | Token-to-token word alignment | transformers, torch |\n"
-        "| `StatisticalAligner` | `alignment/aligners.py` | Token-to-token (co-occurrence) | numpy only |\n"
-        "| `NeuralAligner` | `alignment/aligners.py` | Falls back to Statistical | numpy only |\n"
-        "| `HybridAligner` | `alignment/aligners.py` | Wraps Statistical | numpy only |\n"
-        "| `AdversarialAligner` | `alignment/adversarial/` | **Bilingual embedding space** alignment | torch |\n"
-        "| `ProcrustesRefiner` | `alignment/adversarial/` | Refines adversarial mapping | torch |\n"
-        "| `CSLSMatcher` | `alignment/adversarial/` | CSLS retrieval in shared space | torch |\n"
-        "| `OrthogonalMapper` | `alignment/mapping.py` | Procrustes embedding mapping | numpy |\n\n"
-        "> **Note:** `AdversarialAligner`, `ProcrustesRefiner`, `CSLSMatcher` and the `Mapper` classes\n"
-        "> operate on **word embedding spaces** (mapping FastText/Word2Vec vectors across languages)\n"
-        "> — they are not sentence-level word aligners. They are used in the main embedding pipeline\n"
-        "> (`bilingual-embeddings train`). The token-to-token word aligners are `AwesomeAligner`\n"
-        "> and `StatisticalAligner`.\n"
+        "| Class | File | Task | Deps | Flag |\n"
+        "|-------|------|------|------|------|\n"
+        "| `AwesomeAligner` | `alignment/word_aligner.py` | Token-to-token word alignment | transformers, torch | — |\n"
+        "| `StatisticalAligner` | `alignment/aligners.py` | Token-to-token (co-occurrence) | numpy only | — |\n"
+        "| `NeuralAligner` | `alignment/aligners.py` | Falls back to Statistical | numpy only | — |\n"
+        "| `HybridAligner` | `alignment/aligners.py` | Wraps Statistical | numpy only | — |\n"
+        "| `AlignmentLayer` | `alignment/dedicated_layer.py` | Song et al. (2020) dedicated alignment layer | transformers, torch | `DEDICATED_ALIGNMENT_AVAILABLE` |\n"
+        "| `TransformerWordAligner` | `alignment/dedicated_layer.py` | Transformer with alignment head | transformers, torch | `DEDICATED_ALIGNMENT_AVAILABLE` |\n"
+        "| `AlignmentTrainer` | `alignment/alignment_trainer.py` | DAPT → NMT → alignment layer pipeline | transformers, torch | `DEDICATED_ALIGNMENT_AVAILABLE` |\n"
+        "| `AdversarialAligner` | `alignment/adversarial/` | **Bilingual embedding space** alignment | torch | `ADVERSARIAL_AVAILABLE` |\n"
+        "| `ProcrustesRefiner` | `alignment/adversarial/` | Refines adversarial mapping | torch | `ADVERSARIAL_AVAILABLE` |\n"
+        "| `CSLSMatcher` | `alignment/adversarial/` | CSLS retrieval in shared space | torch | `ADVERSARIAL_AVAILABLE` |\n"
+        "| `OrthogonalMapper` | `alignment/mapping.py` | Procrustes embedding mapping | numpy | — |\n\n"
+        "> **Note:** `AdversarialAligner`, `ProcrustesRefiner`, `CSLSMatcher`, `AlignmentLayer`,\n"
+        "> `TransformerWordAligner`, and `AlignmentTrainer` operate on **word embedding spaces**\n"
+        "> (mapping FastText/Word2Vec vectors across languages, or fine-tuning transformers for alignment).\n"
+        "> They are not sentence-level word aligners. The token-to-token word aligners are\n"
+        "> `AwesomeAligner` and `StatisticalAligner`.\n"
     ))
     cells.append(code(BEST_ALIGNER_CODE))
     cells.append(code(
         "# Full method probe — prints availability table\n"
         "probe_results = BestAligner.probe(verbose=True)\n"
         "\n"
-        "# AdversarialAligner note\n"
+        "# Embedding-space alignment notes\n"
         "if ADVERSARIAL_AVAILABLE:\n"
         "    print('AdversarialAligner (MUSE) is available for BILINGUAL EMBEDDING SPACE alignment.')\n"
-        "    print('  Use: bilingual-embeddings train  or  scripts/train_bilingual_embeddings.py')\n"
+        "    print('  Use: biembed train  or  scripts/train_bilingual_embeddings.py')\n"
         "    print('  It is separate from token-level word alignment covered here.')\n"
+        "if DEDICATED_ALIGNMENT_AVAILABLE:\n"
+        "    print('AlignmentTrainer (Song et al. 2020) is available.')\n"
+        "    print('  Pipeline: DAPT → NMT fine-tuning → dedicated alignment layer training.')\n"
+        "    print('  Use: biembed train  (be-train)')\n"
     ))
 
     # ── Select best ───────────────────────────────────────────────────────────

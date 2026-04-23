@@ -1,4 +1,4 @@
-"""CLI entry point for language identification (``be-langid``).
+"""CLI entry point for language identification (``biembed-langid``).
 
 Identifies the language of each line in an input file using one of several
 backends and optionally filters or annotates the output.
@@ -6,22 +6,22 @@ backends and optionally filters or annotates the output.
 Usage examples::
 
     # Identify language of every line using the default langid backend
-    be-langid --input corpus.txt
+    biembed-langid --input corpus.txt
 
     # Use FastText LID model (auto-resolves from $BASE_DIR/models/fasttext/lid.176.bin)
-    be-langid --input corpus.txt --output annotated.tsv --backend fasttext
+    biembed-langid --input corpus.txt --output annotated.tsv --backend fasttext
 
     # Use FastText with explicit model path
-    be-langid --input corpus.txt --backend fasttext --model-path /path/to/lid.176.bin
+    biembed-langid --input corpus.txt --backend fasttext --model-path /path/to/lid.176.bin
 
     # Filter: keep only Hindi lines with confidence >= 0.8
-    be-langid --input corpus.txt --filter-lang hi --threshold 0.8 --keep-only
+    biembed-langid --input corpus.txt --filter-lang hi --threshold 0.8 --keep-only
 
     # Pipe from stdin, output JSON
-    cat corpus.txt | be-langid --format json
+    cat corpus.txt | biembed-langid --format json
 
     # Use Devanagari marker-based detection for closely related Indic languages
-    be-langid --input corpus.txt --backend indic --src-lang mai --tgt-lang hin
+    biembed-langid --input corpus.txt --backend indic --src-lang mai --tgt-lang hin
 """
 
 from __future__ import annotations
@@ -181,7 +181,7 @@ _FORMATTERS = {
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="be-langid",
+        prog="biembed-langid",
         description="Identify the language of each line in a file.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
@@ -245,7 +245,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def langid_command() -> None:
-    """Entry point for ``be-langid``."""
+    """Entry point for ``biembed-langid``."""
     parser = _build_parser()
     args = parser.parse_args()
 

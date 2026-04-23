@@ -5,6 +5,27 @@ import logging
 from pathlib import Path
 
 from bilingual_embeddings.langid.identifier import LanguageIdentifier
+from bilingual_embeddings.langid.indic_markers import make_binary_detector
+
+
+class IndicLangDetector:
+    """Compatibility wrapper for the marker-based Indic binary detector.
+
+    The tests only require a detector instance with an ``identify`` method
+    that returns ``(language, confidence)``. Default to Hindi vs Maithili,
+    which keeps the wrapper useful without adding a new model dependency.
+    """
+
+    def __init__(self, lang1: str = "hin", lang2: str = "mai"):
+        self.lang1 = lang1
+        self.lang2 = lang2
+        self.detector = make_binary_detector(lang1, lang2)
+
+    def identify(self, text: str):
+        return self.detector.identify(text)
+
+    def __call__(self, text: str):
+        return self.identify(text)
 
 
 class CorpusCleaner:

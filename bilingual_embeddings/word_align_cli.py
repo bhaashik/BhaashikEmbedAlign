@@ -1,29 +1,43 @@
-"""CLI entry point for neural word alignment (``be-word-align``).
+"""CLI entry point for neural word alignment (``biembed-word-align``).
 
-Aligns words between source and target sentences using the awesome-align
-model (fine-tuned mBERT) and outputs Pharaoh format alignments.
+.. deprecated::
+    ``biembed-word-align`` is a pipeline-internal convenience tool.  For standalone
+    word alignment — including this backend (awesome-align / mBERT), fast_align,
+    and the Song et al. (2020) dedicated AlignmentLayer trained by ``be-train`` —
+    use **BhaashikPyAlign** (the canonical Bhaashik-ecosystem alignment project)::
 
-The ``aneuraz/awesome-align-with-co`` checkpoint is downloaded automatically
-from HuggingFace on first use.
+        bhaashik-align sentence --src "the cat" --tgt "le chat"
+        bhaashik-align file --src-file src.txt --tgt-file tgt.txt --output-dir out/
+        bhaashik-align sentence --aligner transformer \\
+            --checkpoint models/mai-hin/align --src "…" --tgt "…"
+
+    ``biembed-word-align`` will remain for pipeline compatibility but may be removed in
+    a future major version.
+
+Aligns words between source and target sentences using the awesome-align model
+(fine-tuned mBERT) and outputs Pharaoh-format alignments (``0-0 1-2 2-1``).
+
+The ``aneuraz/awesome-align-with-co`` checkpoint is downloaded automatically from
+HuggingFace on first use.
 
 Usage examples::
 
     # Align a sentence pair file using the default model on CPU
-    be-word-align --src src.txt --tgt tgt.txt
+    biembed-word-align --src src.txt --tgt tgt.txt
 
     # Use GPU for faster processing
-    be-word-align --src src.txt --tgt tgt.txt --device cuda
+    biembed-word-align --src src.txt --tgt tgt.txt --device cuda
 
     # Use argmax method (every source word gets exactly one target word)
-    be-word-align --src src.txt --tgt tgt.txt --method argmax
+    biembed-word-align --src src.txt --tgt tgt.txt --method argmax
 
     # Custom model checkpoint, larger batch, output to file
-    be-word-align --src src.txt --tgt tgt.txt \\
+    biembed-word-align --src src.txt --tgt tgt.txt \\
         --model aneuraz/awesome-align-with-co \\
         --device cuda:0 --batch-size 64 --output alignments.txt
 
     # Full TSV output (src \\t tgt \\t pharaoh)
-    be-word-align --src src.txt --tgt tgt.txt --format tsv --output out.tsv
+    biembed-word-align --src src.txt --tgt tgt.txt --format tsv --output out.tsv
 """
 
 from __future__ import annotations
@@ -43,7 +57,7 @@ from bilingual_embeddings.alignment.word_aligner import AwesomeAligner, pairs_to
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="be-word-align",
+        prog="biembed-word-align",
         description="Neural word alignment using awesome-align (mBERT).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
@@ -106,7 +120,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def word_align_command() -> None:
-    """Entry point for ``be-word-align``."""
+    """Entry point for ``biembed-word-align``."""
     parser = _build_parser()
     args = parser.parse_args()
 

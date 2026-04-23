@@ -10,6 +10,24 @@ from bilingual_embeddings.alignment.mapping import (
     OrthogonalMapper,
     NonLinearMapper
 )
+from bilingual_embeddings.alignment.concentration_loss import concentration_loss
+
+try:
+    from bilingual_embeddings.alignment.dedicated_layer import (
+        AlignmentLayer,
+        TransformerWordAligner,
+    )
+    from bilingual_embeddings.alignment.alignment_trainer import (
+        AlignmentTrainer,
+        AlignmentTrainerConfig,
+    )
+    DEDICATED_ALIGNMENT_AVAILABLE = True
+except ImportError:
+    AlignmentLayer = None
+    TransformerWordAligner = None
+    AlignmentTrainer = None
+    AlignmentTrainerConfig = None
+    DEDICATED_ALIGNMENT_AVAILABLE = False
 
 # Adversarial alignment methods (requires PyTorch)
 try:
@@ -34,6 +52,12 @@ __all__ = [
     "LinearMapper",
     "OrthogonalMapper",
     "NonLinearMapper",
+    "concentration_loss",
+    "AlignmentLayer",
+    "TransformerWordAligner",
+    "AlignmentTrainer",
+    "AlignmentTrainerConfig",
+    "DEDICATED_ALIGNMENT_AVAILABLE",
     "AdversarialAligner",
     "ProcrustesRefiner",
     "CSLSMatcher",

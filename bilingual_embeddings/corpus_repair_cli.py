@@ -1,6 +1,6 @@
 """CLI for the parallel corpora repair pipeline.
 
-Provides the ``be-repair-corpus`` command which wraps
+Provides the ``biembed-repair-corpus`` command which wraps
 :class:`~bilingual_embeddings.corpus_repair.pipeline.CorpusRepairPipeline`
 with rich argument handling, directory discovery, and interactive
 confirmation.
@@ -69,7 +69,7 @@ def _all_codes_for(lang: str) -> List[str]:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="be-repair-corpus",
+        prog="biembed-repair-corpus",
         description=(
             "Detect and repair corrupted parallel corpora. "
             "Supports single files, multiple files, and recursive "
@@ -79,26 +79,26 @@ def _build_parser() -> argparse.ArgumentParser:
         epilog=(
             "examples:\n"
             "  # Single file\n"
-            "  be-repair-corpus -i corpus.txt -s en -t hi\n\n"
+            "  biembed-repair-corpus -i corpus.txt -s en -t hi\n\n"
             "  # Multiple files\n"
-            "  be-repair-corpus -i file1.txt file2.txt -s en -t hi\n\n"
+            "  biembed-repair-corpus -i file1.txt file2.txt -s en -t hi\n\n"
             "  # Directory (recursive, auto-pairs across subdirectories)\n"
-            "  be-repair-corpus -d ./corpora/ -s bho -t hin\n\n"
+            "  biembed-repair-corpus -d ./corpora/ -s bho -t hin\n\n"
             "  # Directory with merged output (single file per language)\n"
-            "  be-repair-corpus -d ./corpora/ -s bho -t hin --merge\n\n"
+            "  biembed-repair-corpus -d ./corpora/ -s bho -t hin --merge\n\n"
             "  # Dry run with verbose output\n"
-            "  be-repair-corpus -d ./corpora/ -s en -t hi --dry-run -v\n\n"
+            "  biembed-repair-corpus -d ./corpora/ -s en -t hi --dry-run -v\n\n"
             "  # Disable similarity, keep only langid\n"
-            "  be-repair-corpus -i corpus.txt -s en -t hi --no-similarity\n\n"
+            "  biembed-repair-corpus -i corpus.txt -s en -t hi --no-similarity\n\n"
             "  # DP alignment — auto-download FastText vectors to $BASE_DIR/models/fasttext/\n"
-            "  be-repair-corpus -d ./corpora/ -s bho -t hin --alignment-method dp "
+            "  biembed-repair-corpus -d ./corpora/ -s bho -t hin --alignment-method dp "
             "--download-embeddings\n\n"
             "  # DP alignment with pre-downloaded FastText vectors (conventional path)\n"
-            "  be-repair-corpus -d ./corpora/ -s bho -t hin --alignment-method dp \\\n"
+            "  biembed-repair-corpus -d ./corpora/ -s bho -t hin --alignment-method dp \\\n"
             "    --src-emb $BASE_DIR/models/fasttext/cc.bho.300.bin \\\n"
             "    --tgt-emb $BASE_DIR/models/fasttext/cc.hi.300.bin\n\n"
             "  # Use corpora from NLPLowResLangDataCollection\n"
-            "  be-repair-corpus -d $BHAASHIK_LOWRES_DATA_ROOT/corpora/bho-hin/ -s bho -t hin\n"
+            "  biembed-repair-corpus -d $BHAASHIK_LOWRES_DATA_ROOT/corpora/bho-hin/ -s bho -t hin\n"
         ),
     )
 
@@ -889,7 +889,7 @@ def _log_stats(pipeline: CorpusRepairPipeline) -> None:
 
 
 def repair_corpus_command() -> None:
-    """Entry point for the ``be-repair-corpus`` CLI command."""
+    """Entry point for the ``biembed-repair-corpus`` CLI command."""
     parser = _build_parser()
     args = parser.parse_args()
 

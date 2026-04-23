@@ -3,18 +3,29 @@ name: BilingualEmbeddings
 # Target hardware:  NVIDIA GTX 1070 (Pascal, Compute Capability 6.1)
 # VRAM:             8 GB GDDR5
 # CUDA:             11.8  (safest for Pascal; 12.x also works with driver ≥ 520)
+# RAM:              32 GB  /  CPU: Intel i7
 # Precision:        FP16 only — Pascal does NOT support BF16
-#                   Use torch.cuda.amp.autocast(dtype=torch.float16) for AMP
+#                   Always use torch.cuda.amp.autocast(dtype=torch.float16) for AMP
 # No Tensor Cores:  no INT8/mixed-precision matmul acceleration
 # Batch sizes:      AwesomeAligner ≤ 8, LaBSE ≤ 16, FastText training on CPU
+#                   DAPT/NMT training (MuRIL-base): batch_size ≤ 8
+#                   Alignment layer training:       batch_size ≤ 4
+#                   (use --freeze-nmt to reduce GPU memory pressure further)
 #
 # Setup:
-#   conda env create -f environment-laptop-gtx1070.yml
+#   conda env create -f environment-laptop-gtx1070.yml  # ⏱ ~12–25 min
 #   conda activate BilingualEmbeddings
+#   python setup_project.py --all                        # ⏱ ~2–6 min
 #
 # Verify:
 #   python setup_project.py --verify
 #   python -c "import torch; print(torch.cuda.get_device_name(0))"
+#
+# Estimated training times per epoch (mai-hin, ~550 K pairs, MuRIL-base):
+#   DAPT Phase 1  (batch  8, seq 128, fp16):   ~90–180 min/epoch
+#   NMT  Phase 2  (batch  4, seq 128, fp16):  ~120–240 min/epoch
+#   Align Phase 3 (batch  4, seq 128, fp16):   ~90–180 min/epoch
+#   Tip: pass --freeze-nmt to Phase 3 to halve VRAM use (align layer only).
 # ─────────────────────────────────────────────────────────────────────────────
 
 channels:

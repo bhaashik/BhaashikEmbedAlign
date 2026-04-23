@@ -6,6 +6,7 @@ from bilingual_embeddings.langid.cleaners import (
     ParallelCorpusCleaner,
     ComparableCorpusCleaner
 )
+from bilingual_embeddings.langid.cleaners import IndicLangDetector
 from bilingual_embeddings.langid.aligners import (
     LanguageBasedAligner,
     SentenceAligner
@@ -25,6 +26,7 @@ __all__ = [
     "CorpusCleaner",
     "ParallelCorpusCleaner",
     "ComparableCorpusCleaner",
+    "IndicLangDetector",
     "LanguageBasedAligner",
     "SentenceAligner",
     # Indic language markers and binary detector

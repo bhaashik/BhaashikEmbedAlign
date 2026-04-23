@@ -32,12 +32,12 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from bilingual_embeddings.alignment import (
+from biembed.alignment import (
     AdversarialAligner,
     CSLSMatcher,
     ADVERSARIAL_AVAILABLE
 )
-from bilingual_embeddings.utils.io import EmbeddingIO
+from biembed.utils.io import EmbeddingIO
 
 logging.basicConfig(
     level=logging.INFO,

@@ -20,7 +20,7 @@ from sklearn.manifold import TSNE
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from bilingual_embeddings.adversarial import (
+from biembed.adversarial import (
     AdversarialTrainer,
     ProcrustesRefiner,
     CSLSScorer,

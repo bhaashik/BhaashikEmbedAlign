@@ -5,9 +5,9 @@ This script generates Django app structure and exports data
 for use in a Django web application.
 """
 
-from bilingual_embeddings import Config
-from bilingual_embeddings.interop.django_api import DjangoAPI
-from bilingual_embeddings.models.word2vec import Word2VecEmbedding
+from biembed import Config
+from biembed.interop.django_api import DjangoAPI
+from biembed.models.word2vec import Word2VecEmbedding
 from pathlib import Path
 
 
@@ -15,7 +15,7 @@ def main():
     """Setup Django integration."""
 
     print("=" * 80)
-    print("BilingualEmbeddings - Django Integration Setup")
+    print("Biembed - Django Integration Setup")
     print("=" * 80)
 
     # Create configuration
@@ -95,9 +95,9 @@ def main():
     print("=" * 80)
     print("\nNext steps:")
     print("1. Copy the generated app to your Django project")
-    print("2. Add 'bilingual_embeddings_api' to INSTALLED_APPS in settings.py")
+    print("2. Add 'biembed_api' to INSTALLED_APPS in settings.py")
     print("3. Include URLs in your project's urls.py:")
-    print("   path('api/embeddings/', include('bilingual_embeddings_api.urls'))")
+    print("   path('api/embeddings/', include('biembed_api.urls'))")
     print("4. Run migrations: python manage.py migrate")
     print("5. Start server: python manage.py runserver")
     print("\nAPI Endpoints:")

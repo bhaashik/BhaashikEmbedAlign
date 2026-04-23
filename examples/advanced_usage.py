@@ -9,10 +9,10 @@ This example demonstrates:
 5. Advanced visualization
 """
 
-from bilingual_embeddings import Config, EmbeddingPipeline
-from bilingual_embeddings.dictionary.evaluator import DictionaryEvaluator
-from bilingual_embeddings.visualization.evaluation import EvaluationVisualizer
-from bilingual_embeddings.utils.logging import setup_logger
+from biembed import Config, EmbeddingPipeline
+from biembed.dictionary.evaluator import DictionaryEvaluator
+from biembed.visualization.evaluation import EvaluationVisualizer
+from biembed.utils.logging import setup_logger
 from pathlib import Path
 
 
@@ -21,7 +21,7 @@ def main():
 
     # Setup logging
     logger = setup_logger(
-        name='bilingual_embeddings',
+        name='biembed',
         level='INFO',
         log_file='./output/advanced_example/experiment.log'
     )

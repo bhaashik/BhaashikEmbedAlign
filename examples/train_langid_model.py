@@ -24,7 +24,7 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from bilingual_embeddings.langid.training import (
+from biembed.langid.training import (
     LanguageIDDataPreparer,
     FastTextLangIDTrainer,
     LanguageIDEvaluator,
@@ -188,7 +188,7 @@ def example_from_parallel_corpus():
     print("Example 3: Training Data from Parallel Corpus")
     print("="*70)
 
-    from bilingual_embeddings.langid.training import CorpusCollector
+    from biembed.langid.training import CorpusCollector
 
     collector = CorpusCollector(output_dir='./langid_training_data')
 

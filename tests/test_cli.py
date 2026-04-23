@@ -34,6 +34,17 @@ class TestCLIImports:
         from bilingual_embeddings.corpus_repair_cli import repair_corpus_command
         assert callable(repair_corpus_command)
 
+    def test_bhaashik_namespace_imports(self):
+        from bhaashik.embeddings import Config, EmbeddingPipeline
+        from bhaashik.embeddings.core import Config as CoreConfig
+        from biembed import Config as BiEmbedConfig
+        from bi_embed import Config as BiEmbedCompatConfig
+
+        assert callable(EmbeddingPipeline)
+        assert Config is CoreConfig
+        assert Config is BiEmbedConfig
+        assert Config is BiEmbedCompatConfig
+
 
 class TestCLIDispatcher:
     """Top-level bilingual-embeddings dispatcher sanity checks."""
@@ -48,6 +59,13 @@ class TestCLIDispatcher:
     def test_no_subcommand_exits_zero(self):
         from bilingual_embeddings.cli import main
         sys.argv = ["bilingual-embeddings"]
+        with pytest.raises(SystemExit) as exc:
+            main()
+        assert exc.value.code == 0
+
+    def test_biembed_no_subcommand_exits_zero(self):
+        from bilingual_embeddings.cli import main
+        sys.argv = ["biembed"]
         with pytest.raises(SystemExit) as exc:
             main()
         assert exc.value.code == 0
@@ -72,11 +90,11 @@ class TestCLIDispatcher:
 
 
 class TestWordAlignCLI:
-    """be-word-align argument parsing and file I/O."""
+    """biembed-word-align argument parsing and file I/O."""
 
     def test_missing_src_exits(self):
         from bilingual_embeddings.word_align_cli import word_align_command
-        sys.argv = ["be-word-align", "--tgt", "t.txt"]
+        sys.argv = ["biembed-word-align", "--tgt", "t.txt"]
         with pytest.raises(SystemExit):
             word_align_command()
 
@@ -86,7 +104,7 @@ class TestWordAlignCLI:
         tgt = tmp_path / "tgt.txt"
         src.write_text("line one\nline two\n")
         tgt.write_text("ligne un\n")  # fewer lines
-        sys.argv = ["be-word-align", "--src", str(src), "--tgt", str(tgt)]
+        sys.argv = ["biembed-word-align", "--src", str(src), "--tgt", str(tgt)]
         with pytest.raises(SystemExit) as exc:
             word_align_command()
         assert exc.value.code != 0

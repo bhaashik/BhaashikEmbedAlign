@@ -14,11 +14,11 @@ This demonstrates:
 import argparse
 from pathlib import Path
 
-from bilingual_embeddings.corpus_repair import (
+from biembed.corpus_repair import (
     CorpusRepairPipeline,
     RepairConfig
 )
-from bilingual_embeddings.utils.logging import setup_logger
+from biembed.utils.logging import setup_logger
 
 
 def example_basic_repair():
@@ -106,7 +106,7 @@ def example_file_repair(input_file: str,
     lang_identifier = None
     if use_langid:
         try:
-            from bilingual_embeddings.langid import LanguageIdentifier
+            from biembed.langid import LanguageIdentifier
             lang_identifier = LanguageIdentifier(backend='langid')
             config.set('lang_identifier', lang_identifier.identify)
             logger.info("Language identification enabled")

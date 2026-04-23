@@ -8,13 +8,13 @@ This demonstrates:
 4. Alignment of mixed corpus
 """
 
-from bilingual_embeddings.langid import (
+from biembed.langid import (
     LanguageIdentifier,
     CorpusCleaner,
     ParallelCorpusCleaner,
     LanguageBasedAligner
 )
-from bilingual_embeddings.utils.logging import setup_logger
+from biembed.utils.logging import setup_logger
 
 
 def example_language_identification():

@@ -18,7 +18,10 @@ from bilingual_embeddings.alignment.aligners import (
     HybridAligner,
 )
 from bilingual_embeddings.alignment.mapping import OrthogonalMapper, LinearMapper
-from bilingual_embeddings.alignment import ADVERSARIAL_AVAILABLE
+from bilingual_embeddings.alignment import (
+    ADVERSARIAL_AVAILABLE,
+    DEDICATED_ALIGNMENT_AVAILABLE,
+)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -109,18 +112,9 @@ class TestAwesomeAlignerConfig:
             assert cfg["model_name"] == model
 
     def test_align_empty_returns_empty(self):
-        """align() on empty input should return [] without loading the full model."""
-        try:
-            import transformers
-            import torch
-            # Require transformers >= 4.x and torch >= 2.4 for AutoModel
-            torch_ver = tuple(int(x) for x in torch.__version__.split(".")[:2])
-            if torch_ver < (2, 4):
-                pytest.skip(f"Requires PyTorch >= 2.4, found {torch.__version__}")
-        except ImportError:
-            pytest.skip("transformers or torch not installed")
+        """align() on empty input should return [] without loading the model."""
         a = AwesomeAligner(device="cpu")
-        a.load_model()
+        a._ensure_loaded = lambda: None
         result = a.align([], [])
         assert result == []
 
@@ -302,3 +296,26 @@ class TestAdversarialFlag:
             assert Discriminator is not None
         else:
             assert AdversarialAligner is None
+
+
+class TestDedicatedAlignmentExports:
+    def test_flag_is_bool(self):
+        assert isinstance(DEDICATED_ALIGNMENT_AVAILABLE, bool)
+
+    def test_public_api_is_present(self):
+        from bilingual_embeddings.alignment import (
+            AlignmentLayer,
+            AlignmentTrainer,
+            AlignmentTrainerConfig,
+            TransformerWordAligner,
+            concentration_loss,
+        )
+
+        if DEDICATED_ALIGNMENT_AVAILABLE:
+            assert AlignmentLayer is not None
+            assert AlignmentTrainer is not None
+            assert AlignmentTrainerConfig is not None
+            assert TransformerWordAligner is not None
+            assert callable(concentration_loss)
+        else:
+            assert AlignmentLayer is None

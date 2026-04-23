@@ -72,3 +72,15 @@ class TestCorpusRepairImports:
     def test_pipeline_import(self):
         from bilingual_embeddings.corpus_repair.pipeline import CorpusRepairPipeline
         assert CorpusRepairPipeline is not None
+
+    def test_public_package_exports_sentence_splitter(self):
+        from bilingual_embeddings.corpus_repair import split_multi_sentence_lines
+        assert callable(split_multi_sentence_lines)
+
+    def test_public_package_exports_dp_aligner(self):
+        from bilingual_embeddings.corpus_repair import (
+            AlignmentResult,
+            DPSentenceAligner,
+        )
+        assert DPSentenceAligner is not None
+        assert AlignmentResult is not None

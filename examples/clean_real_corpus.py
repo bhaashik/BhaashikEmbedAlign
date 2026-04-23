@@ -11,13 +11,13 @@ This script demonstrates:
 import argparse
 from pathlib import Path
 
-from bilingual_embeddings.langid import (
+from biembed.langid import (
     LanguageIdentifier,
     CorpusCleaner,
     ParallelCorpusCleaner,
     ComparableCorpusCleaner
 )
-from bilingual_embeddings.utils.logging import setup_logger
+from biembed.utils.logging import setup_logger
 
 
 def clean_monolingual_file(input_file: str,

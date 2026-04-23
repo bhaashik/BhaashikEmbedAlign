@@ -229,7 +229,8 @@ class LanguageIDEvaluator:
         print("="*70)
 
         # Header
-        print(f"{'True \\ Pred':<12}", end='')
+        header = "True \\ Pred"
+        print(f"{header:<12}", end='')
         for lang in languages:
             print(f"{lang:<8}", end='')
         print()

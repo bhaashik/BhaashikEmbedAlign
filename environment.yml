@@ -1,4 +1,29 @@
 name: BilingualEmbeddings
+# ─── Desktop / Titan V environment ───────────────────────────────────────────
+# Target hardware:  NVIDIA Titan V (Volta, Compute Capability 7.0)
+# VRAM:             12 GB HBM2
+# CUDA:             12.1
+# Precision:        FP16  (BF16 is also supported on Volta, but FP16 is used here
+#                          for consistency with the GTX 1070 laptop profile)
+#
+# For the GTX 1070 laptop (Pascal, CC 6.1, CUDA 11.8) use:
+#   conda env create -f environment-laptop-gtx1070.yml
+#
+# Setup:
+#   conda env create -f environment.yml          # ⏱ ~5–15 min on local SSD
+#   conda activate BilingualEmbeddings
+#   python setup_project.py --all                # ⏱ ~1–6 min
+#
+# Estimated training times per epoch (mai-hin, ~550 K pairs, MuRIL-base):
+#   DAPT Phase 1  (batch 32, seq 128):   ~50–90 min/epoch
+#   NMT  Phase 2  (batch 16, seq 128):   ~60–120 min/epoch
+#   Align Phase 3 (batch  8, seq 128):   ~45–90 min/epoch
+#
+# HPC A100 (for reference):
+#   DAPT Phase 1  (batch 64):   ~20–45 min/epoch
+#   NMT  Phase 2  (batch 32):   ~30–60 min/epoch
+#   Align Phase 3 (batch 16):   ~20–40 min/epoch
+# ─────────────────────────────────────────────────────────────────────────────
 channels:
   - pytorch
   - nvidia           # required for pytorch-cuda packages
@@ -102,6 +127,9 @@ dependencies:
 
       # Progress bars
       - tqdm>=4.60.0
+
+      # HuggingFace Datasets (used by setup_project.py + training scripts)
+      - datasets>=3.0.0
 
       # Install the package itself in editable mode
       - -e .

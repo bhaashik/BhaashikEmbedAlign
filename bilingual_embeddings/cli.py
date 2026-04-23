@@ -1,6 +1,6 @@
-"""Top-level CLI dispatcher for BilingualEmbeddings (``bilingual-embeddings``).
+"""Top-level CLI dispatcher for BilingualEmbeddings (``biembed``).
 
-Provides the main ``bilingual-embeddings <subcommand>`` command and re-exports
+Provides the main ``biembed <subcommand>`` command and re-exports
 individual entry-point functions consumed by ``pyproject.toml [project.scripts]``.
 
 Available subcommands
@@ -129,7 +129,7 @@ _SUBCOMMANDS = {
         similarity_command,
     ),
     "word-align": (
-        "Neural word alignment using awesome-align (aneuraz/awesome-align-with-co)",
+        "Neural word alignment — pipeline convenience tool (deprecated: use bhaashik-align)",
         word_align_command,
     ),
     # Implemented
@@ -153,18 +153,18 @@ _SUBCOMMANDS = {
 
 
 def main() -> None:
-    """Entry point for the ``bilingual-embeddings`` top-level command."""
+    """Entry point for the ``biembed`` top-level command."""
     parser = argparse.ArgumentParser(
-        prog="bilingual-embeddings",
+        prog="biembed",
         description="BilingualEmbeddings toolkit for less-resourced languages.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
-            "Use 'bilingual-embeddings <subcommand> --help' for subcommand options.\n\n"
+            "Use 'biembed <subcommand> --help' for subcommand options.\n\n"
             "Direct entry points (equivalent to subcommands):\n"
-            "  be-langid       Language identification\n"
-            "  be-similarity   Bilingual sentence similarity\n"
-            "  be-word-align   Neural word alignment\n"
-            "  be-repair-corpus Parallel corpus repair\n"
+            "  biembed-langid       Language identification\n"
+            "  biembed-similarity   Bilingual sentence similarity\n"
+            "  biembed-word-align   Neural word alignment\n"
+            "  biembed-repair-corpus Parallel corpus repair\n"
         ),
     )
     sub = parser.add_subparsers(dest="command", title="subcommands")
@@ -187,5 +187,5 @@ def main() -> None:
     _, handler = _SUBCOMMANDS[args.command]
 
     # Replace sys.argv so the subcommand parser sees only its own args
-    sys.argv = [f"bilingual-embeddings {args.command}"] + remaining
+    sys.argv = [f"biembed {args.command}"] + remaining
     handler()

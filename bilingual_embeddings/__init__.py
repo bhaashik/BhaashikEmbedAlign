@@ -13,10 +13,19 @@ This package provides tools for:
 - Integration with Java projects and Django web applications
 """
 
-__version__ = "0.1.0"
+__version__ = "2.6.0"
 __author__ = "Bhaashik Project"
 
-from bilingual_embeddings.core.config import Config
-from bilingual_embeddings.core.pipeline import EmbeddingPipeline
-
 __all__ = ["Config", "EmbeddingPipeline"]
+
+
+def __getattr__(name: str):
+    if name == "Config":
+        from bilingual_embeddings.core.config import Config
+        globals()["Config"] = Config
+        return Config
+    if name == "EmbeddingPipeline":
+        from bilingual_embeddings.core.pipeline import EmbeddingPipeline
+        globals()["EmbeddingPipeline"] = EmbeddingPipeline
+        return EmbeddingPipeline
+    raise AttributeError(f"module 'bilingual_embeddings' has no attribute {name!r}")

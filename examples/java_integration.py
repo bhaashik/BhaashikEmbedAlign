@@ -8,9 +8,9 @@ This example demonstrates:
 4. Using Java tokenizers/aligners
 """
 
-from bilingual_embeddings import Config
-from bilingual_embeddings.interop.java_bridge import JavaBridge
-from bilingual_embeddings.models.word2vec import Word2VecEmbedding
+from biembed import Config
+from biembed.interop.java_bridge import JavaBridge
+from biembed.models.word2vec import Word2VecEmbedding
 
 
 def main():

@@ -32,6 +32,7 @@ from bilingual_embeddings.corpus_repair.pipeline import (
 from bilingual_embeddings.corpus_repair.sentence_aligner import (
     DPSentenceAligner,
     AlignmentResult,
+    split_multi_sentence_lines,
 )
 from bilingual_embeddings.corpus_repair.bilingual_scorer import (
     BilingualSentenceScorer,
@@ -50,5 +51,6 @@ __all__ = [
     "RepairConfig",
     "DPSentenceAligner",
     "AlignmentResult",
+    "split_multi_sentence_lines",
     "BilingualSentenceScorer",
 ]

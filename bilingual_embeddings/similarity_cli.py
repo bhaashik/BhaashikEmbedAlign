@@ -1,4 +1,4 @@
-"""CLI entry point for bilingual sentence similarity (``be-similarity``).
+"""CLI entry point for bilingual sentence similarity (``biembed-similarity``).
 
 Computes per-pair cosine similarity between source and target sentences using
 either LaBSE (multilingual sentence embeddings) or the project's own bilingual
@@ -7,12 +7,12 @@ FastText + Procrustes mapping.
 Usage examples::
 
     # LaBSE similarity (recommended for most language pairs)
-    be-similarity --src src.txt --tgt tgt.txt --model labse --device cuda
+    biembed-similarity --src src.txt --tgt tgt.txt --model labse --device cuda
 
     # Project's bilingual FastText + Procrustes (faster, no GPU required)
     # Models are under $BASE_DIR/models/fasttext/ if trained outside this repo,
     # or models/bilingual/{pair}/ if trained with scripts/train_bilingual_embeddings.py.
-    be-similarity --src src.txt --tgt tgt.txt \\
+    biembed-similarity --src src.txt --tgt tgt.txt \\
         --model bilingual \\
         --src-lang mai --tgt-lang hin \\
         --src-emb models/bilingual/mai-hin/fasttext.mai.bin \\
@@ -20,7 +20,7 @@ Usage examples::
         --mapping models/bilingual/mai-hin/procrustes.mai-hi.npz
 
     # Filter pairs below threshold and write to TSV
-    be-similarity --src src.txt --tgt tgt.txt --model labse \\
+    biembed-similarity --src src.txt --tgt tgt.txt --model labse \\
         --threshold 0.5 --output high_quality.tsv --stats
 """
 
@@ -160,7 +160,7 @@ class _BilingualBackend:
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="be-similarity",
+        prog="biembed-similarity",
         description="Compute bilingual sentence-pair cosine similarity.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
@@ -231,7 +231,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def similarity_command() -> None:
-    """Entry point for ``be-similarity``."""
+    """Entry point for ``biembed-similarity``."""
     parser = _build_parser()
     args = parser.parse_args()
 

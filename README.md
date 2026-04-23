@@ -64,7 +64,7 @@ pip install -e ".[all]"
 ### Basic Usage
 
 ```python
-from bilingual_embeddings import Config, EmbeddingPipeline
+from biembed import Config, EmbeddingPipeline
 
 # Configure the pipeline
 config = Config()
@@ -80,6 +80,10 @@ results = pipeline.run()
 print(f"Dictionary size: {len(results['dictionary'])}")
 ```
 
+`biembed` is the primary public namespace for new code.
+`bilingual_embeddings` remains the compatibility implementation tree.
+`bi_embed` remains available as a secondary alias for the same public API.
+
 ### Create Sample Data
 
 ```bash
@@ -93,7 +97,9 @@ python examples/basic_usage.py
 
 ```
 BilingualEmbeddings/
-├── bilingual_embeddings/      # Main package
+├── biembed/                   # Primary public package alias
+├── bi_embed/                  # Secondary public alias
+├── bilingual_embeddings/      # Compatibility implementation tree
 │   ├── core/                  # Core functionality (config, pipeline, base classes)
 │   ├── data/                  # Data loaders and preprocessors
 │   ├── models/                # Embedding models (Word2Vec, FastText, Transformer)
@@ -169,7 +175,7 @@ visualization:
 ### Evaluation
 
 ```python
-from bilingual_embeddings.dictionary import DictionaryEvaluator
+from biembed.dictionary import DictionaryEvaluator
 
 evaluator = DictionaryEvaluator(config.config)
 metrics = evaluator.evaluate(generated_dict, gold_dict, k_values=[1, 5, 10])
@@ -183,7 +189,7 @@ print(f"MRR: {metrics['mrr']:.4f}")
 ### Java Integration
 
 ```python
-from bilingual_embeddings.interop import JavaBridge
+from biembed.interop import JavaBridge
 
 bridge = JavaBridge(config.config)
 
@@ -204,7 +210,7 @@ with bridge:
 ### Django Integration
 
 ```python
-from bilingual_embeddings.interop import DjangoAPI
+from biembed.interop import DjangoAPI
 
 api = DjangoAPI(config.config)
 
@@ -262,7 +268,7 @@ pip install -e .
 pytest
 
 # Run with coverage
-pytest --cov=bilingual_embeddings --cov-report=html
+pytest --cov=biembed --cov-report=html
 
 # Run specific test
 pytest tests/test_config.py -v
@@ -272,13 +278,13 @@ pytest tests/test_config.py -v
 
 ```bash
 # Format code
-black bilingual_embeddings/
+black biembed/ bilingual_embeddings/
 
 # Lint
-flake8 bilingual_embeddings/
+flake8 biembed/ bilingual_embeddings/
 
 # Type checking
-mypy bilingual_embeddings/
+mypy biembed/ bilingual_embeddings/
 ```
 
 ## Dependencies
@@ -304,7 +310,7 @@ mypy bilingual_embeddings/
 If you use BilingualEmbeddings in your research, please cite:
 
 ```bibtex
-@software{bilingual_embeddings,
+@software{biembed,
   title={BilingualEmbeddings: A Framework for Low-Resource Bilingual Embeddings},
   author={Bhaashik Project},
   year={2024},

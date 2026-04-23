@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 try:
-    from bilingual_embeddings.adversarial import WordSenseDisambiguator
+    from biembed.adversarial import WordSenseDisambiguator
 except ImportError as e:
     print(f"Error importing WSD module: {e}")
     print("Make sure required packages are installed:")

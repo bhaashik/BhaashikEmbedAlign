@@ -9,7 +9,7 @@ This script demonstrates:
 5. Visualizing results
 """
 
-from bilingual_embeddings import Config, EmbeddingPipeline
+from biembed import Config, EmbeddingPipeline
 from pathlib import Path
 
 

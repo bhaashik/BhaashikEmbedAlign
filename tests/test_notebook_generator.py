@@ -192,7 +192,7 @@ class TestMakeDevelopment:
         gen._counter[0] = 0
         cells = gen.make_development(setting)
         src = _cell_sources(cells)
-        assert "be-word-align" in src
+        assert "biembed-word-align" in src
 
 
 @pytest.mark.parametrize("setting", gen.SETTINGS)
