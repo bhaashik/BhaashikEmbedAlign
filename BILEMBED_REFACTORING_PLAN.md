@@ -22,25 +22,25 @@ BilingualEmbeddings. The analogue mapping is:
 |---|---|---|
 | `bilingual_embeddings` | Implementation | Stable, fully functional |
 | `biembed` | Canonical short alias (lazy `__path__` redirect) | Working, used in examples |
-| `bi_embed` | Compatibility alias (`import biembed as _biembed; from biembed import *`) | Works, untested |
-| `bhaashik.embeddings` | BhaashikKit public surface | Exists, **eager imports** — needs lazy rewrite |
+| `bi_embed` | Compatibility alias (`import biembed as _biembed; from biembed import *`) | Tested |
+| `bhaashik.embeddings` | BhaashikKit public surface | Lazy shim, tested |
 | `bhaashik` | Namespace package (`extend_path`) | Correct |
 
 ### Current CLI naming
 
 | Prefix family | Commands | Notes |
 |---|---|---|
-| `biembed` | `biembed`, `biembed-train`, `biembed-repair-corpus`, `biembed-langid`, `biembed-similarity`, `biembed-word-align`, `biembed-align`*, `biembed-evaluate`*, `biembed-clean-corpus`* | Primary research/dev interface |
-| `be-` | `be-train`, `be-align`*, `be-evaluate`*, `be-clean-corpus`*, `be-repair-corpus`, `be-langid`, `be-similarity`, `be-word-align` | Short aliases |
+| `biembed` | `biembed`, `biembed-train`, `biembed-repair-corpus`, `biembed-langid`, `biembed-similarity`, `biembed-word-align`, `biembed-align`, `biembed-evaluate`, `biembed-clean-corpus` | Primary research/dev interface |
+| `be-` | `be-train`, `be-align`, `be-evaluate`, `be-clean-corpus`, `be-repair-corpus`, `be-langid`, `be-similarity`, `be-word-align` | Short aliases |
 | `bhaashik-` | `bhaashik-embeddings`, `bhaashik-repair-corpus`, `bhaashik-langid`, `bhaashik-similarity`, `bhaashik-word-align` | BhaashikKit namespace names |
 | `bilingual-embeddings` | `bilingual-embeddings` | Legacy long-form |
 
-\* = stub (not yet implemented)
+The align/evaluate/clean-corpus commands are implemented and tested.
 
 ### BhaashikKit registry
 
-No registry entry exists for this project yet. The entry needs to be created
-at `../BhaashikKit/registries/projects/examples/bilingual-embeddings.toml`.
+The registry entry exists at
+`../BhaashikKit/registries/projects/examples/bilingual-embeddings.toml`.
 
 ---
 
@@ -54,7 +54,7 @@ at `../BhaashikKit/registries/projects/examples/bilingual-embeddings.toml`.
 4. Rationalize the CLI naming: `biembed`/`biembed-*` is the first-class
    researcher CLI; `bhaashik-*` are the BhaashikKit ecosystem names.
 5. Register this project with BhaashikKit.
-6. Implement the three CLI stubs (`align`, `evaluate`, `clean-corpus`) whose
+6. Maintain the three CLI commands (`align`, `evaluate`, `clean-corpus`) whose
    backends already exist.
 7. Add import smoke tests covering all three public surfaces.
 8. Align config/data/resource conventions (already substantially done).
@@ -361,23 +361,23 @@ The three CLI families serve distinct audiences:
 No commands should be removed (installed wheels can be in the field); just
 do not add more `be-*` aliases going forward.
 
-### 5b. Implement the three stubs
+### 5b. Implement the three CLI commands
 
-Each CLI module already has a backend:
+Each CLI module has a backend:
 
-| Stub command | Backend | Module |
+| Command | Backend | Module |
 |---|---|---|
 | `biembed-align` / `biembed align` | `OrthogonalMapper`, `LinearMapper` | `bilingual_embeddings/alignment/mapping.py` |
 | `biembed-evaluate` / `biembed evaluate` | `DictionaryEvaluator` | `bilingual_embeddings/dictionary/evaluator.py` |
 | `biembed-clean-corpus` / `biembed clean-corpus` | `IndicLangDetector`, `LanguageIdentifier` | `bilingual_embeddings/langid/cleaners.py` |
 
-Each stub should become a proper module (`alignment_cli.py`, `evaluate_cli.py`,
-`clean_corpus_cli.py`) with:
+Each command is implemented as a proper module (`alignment_cli.py`,
+`evaluate_cli.py`, `clean_corpus_cli.py`) with:
 
 - `argparse.ArgumentParser` with `description`, `epilog`, and all options.
 - An `Examples:` section in the `--help` epilog showing real usage.
 - The entry-point function registered in `pyproject.toml [project.scripts]`.
-- The `biembed <subcommand>` dispatcher updated to delegate to it.
+- The `biembed <subcommand>` dispatcher delegates to it.
 
 CLI design rule (applies to all commands, new and existing): the `--help`
 output alone should be enough for a researcher to run the command on a new
@@ -444,13 +444,13 @@ pytest tests/test_alignment.py -v -m "not requires_model and not requires_gpu"
 
 ## Phase 7: Release and Tagging Policy
 
-Minor compatibility release (Option A complete):
+Minor compatibility release (Option A complete, current status: done):
 
 - `bhaashik.embeddings` lazy + tested.
 - Registry entry created in BhaashikKit.
-- All three CLI stubs implemented.
+- All three align/evaluate/clean-corpus CLIs implemented.
 - Smoke tests pass.
-- Bump to `2.9.0`; tag `v2.9`.
+- Version bumped to `3.0.0`; tag `v3.0` when publishing.
 
 Major refactor release (Option B, physical move — future):
 
@@ -502,11 +502,11 @@ Tasks this project must support (for BhaashikKit to consume):
 | 1 — Import audit + smoke test | High | 1–2 h | None |
 | 2 — Lazy `bhaashik.embeddings` | High | 30 min | Phase 1 |
 | 3 — Doc normalization | Medium | 1 h | Phase 2 |
-| 5b — Implement 3 CLI stubs | Medium | 3–4 h | None |
+| 5b — Implement 3 CLI commands | Completed | Done | None |
 | 5c — Verify existing CLIs | Medium | 30 min | None |
 | 4 — Config/resource audit | Low | 1 h | None |
 | 6 — Training workflow tests | Low | 1 h | None |
-| 7 — Tag v2.9 | Low | 15 min | Phases 0–5 |
+| 7 — Tag v3.0 | Low | 15 min | Phases 0–5 |
 | 8 — BhaashikKit handshake | Deferred | — | Phase 7 |
 
 ---
@@ -521,7 +521,7 @@ The refactor is complete when:
   researchers and developers.
 - `bilingual_embeddings` remains fully functional as the implementation and
   compatibility path.
-- The three CLI stubs (`align`, `evaluate`, `clean-corpus`) are implemented
+- The three CLIs (`align`, `evaluate`, `clean-corpus`) are implemented
   with proper `--help` output and examples.
 - All existing CLIs show non-trivial `--help` output with option tables and
   usage examples.

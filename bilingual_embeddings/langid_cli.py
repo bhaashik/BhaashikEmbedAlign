@@ -213,7 +213,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "--model-path", metavar="PATH",
         help="Path to backend model file. For fasttext, defaults to "
              "$BASE_DIR/models/fasttext/lid.176.bin (BASE_DIR defaults to "
-             "~/nlp_resources); required for glotlid.",
+             "~/nlp_resources). For glotlid, use a local GlotLID model path "
+             "or let huggingface_hub cache cis-lmu/glotlid/model.bin.",
     )
     det_grp.add_argument(
         "--threshold", "-t", type=float, default=0.0, metavar="FLOAT",

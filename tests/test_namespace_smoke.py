@@ -171,6 +171,9 @@ class TestLazyImport:
     def test_bare_import_biembed_no_torch(self):
         _assert_lazy("import biembed")
 
+    def test_bare_import_bi_embed_no_torch(self):
+        _assert_lazy("import bi_embed")
+
     def test_bare_import_bilingual_embeddings_no_torch(self):
         _assert_lazy("import bilingual_embeddings")
 
@@ -200,8 +203,16 @@ class TestCLIEntryPoints:
         assert callable(evaluate_command)
 
     def test_clean_corpus_command(self):
-        from bilingual_embeddings.cli import clean_corpus_command
+        from bilingual_embeddings.clean_corpus_cli import clean_corpus_command
         assert callable(clean_corpus_command)
+
+    def test_direct_align_command(self):
+        from bilingual_embeddings.alignment_cli import align_command
+        assert callable(align_command)
+
+    def test_direct_evaluate_command(self):
+        from bilingual_embeddings.evaluate_cli import evaluate_command
+        assert callable(evaluate_command)
 
     def test_repair_corpus_command(self):
         from bilingual_embeddings.corpus_repair_cli import repair_corpus_command

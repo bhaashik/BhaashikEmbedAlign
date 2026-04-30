@@ -1,4 +1,6 @@
 include README.md
+include CHANGELOG.md
+include COMPATIBILITY_MATRIX.md
 include LICENSE
 include requirements.txt
 include config.example.yaml

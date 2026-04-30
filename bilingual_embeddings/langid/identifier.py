@@ -58,20 +58,15 @@ class LanguageIdentifier:
         """Load GlotLID model."""
         try:
             from glotlid import GlotLID
-
-            if self.model_path:
-                self.model = GlotLID(model_path=self.model_path)
-            else:
-                # Use default model
-                self.model = GlotLID()
-
-            self.logger.info("GlotLID model loaded successfully")
-
         except ImportError:
-            raise ImportError(
-                "GlotLID not installed. Install with: "
-                "pip install glotlid"
-            )
+            from bilingual_embeddings.langid.glotlid_backend import GlotLIDFastText as GlotLID
+
+        if self.model_path:
+            self.model = GlotLID(model_path=self.model_path)
+        else:
+            self.model = GlotLID()
+
+        self.logger.info("GlotLID model loaded successfully")
 
     def _load_langid(self) -> None:
         """Load langid model."""

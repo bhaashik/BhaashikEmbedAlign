@@ -2,7 +2,7 @@
 
 A comprehensive framework for creating bilingual word embeddings for less-resourced languages using parallel corpora, word alignment, comparable corpora, monolingual data, and other linguistic resources.
 
-[![Python 3.7+](https://img.shields.io/badge/python-3.7+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Overview
@@ -52,7 +52,7 @@ cd BilingualEmbeddings
 pip install -e .
 
 # Or install with specific features
-pip install -e ".[langid]"        # Language identification (GlotLID, etc.)
+pip install -e ".[langid]"        # Language identification (GlotLID-compatible HF/FastText, etc.)
 pip install -e ".[corpus-repair]" # Corpus repair (LaBSE, LASER, etc.)
 pip install -e ".[transformers]"  # Transformer models
 pip install -e ".[django]"        # Django integration
@@ -80,7 +80,8 @@ results = pipeline.run()
 print(f"Dictionary size: {len(results['dictionary'])}")
 ```
 
-`biembed` is the primary public namespace for new code.
+`bhaashik.embeddings` is the BhaashikKit ecosystem namespace.
+`biembed` is the primary public namespace for new research/dev code.
 `bilingual_embeddings` remains the compatibility implementation tree.
 `bi_embed` remains available as a secondary alias for the same public API.
 
@@ -297,7 +298,7 @@ mypy biembed/ bilingual_embeddings/
 - langid (language identification)
 
 ### Optional Dependencies
-- glotlid, fasttext, lingua (advanced language identification)
+- fasttext-wheel + huggingface_hub for GlotLID-compatible models, lingua (advanced language identification)
 - sentence-transformers, laserembeddings (corpus repair and similarity matching)
 - transformers, torch (transformer models)
 - nltk, spacy (advanced tokenization)

@@ -4,7 +4,7 @@
     ``biembed-word-align`` is a pipeline-internal convenience tool.  For standalone
     word alignment — including this backend (awesome-align / mBERT), fast_align,
     and the Song et al. (2020) dedicated AlignmentLayer trained by ``be-train`` —
-    use **BhaashikPyAlign** (the canonical Bhaashik-ecosystem alignment project)::
+    use **BhaashiPyAlign** (the canonical Bhaashik-ecosystem alignment project)::
 
         bhaashik-align sentence --src "the cat" --tgt "le chat"
         bhaashik-align file --src-file src.txt --tgt-file tgt.txt --output-dir out/

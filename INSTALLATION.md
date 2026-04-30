@@ -360,7 +360,7 @@ python setup_project.py --verify
 pytest
 
 # Check package version
-python -c "import bilingual_embeddings; print(bilingual_embeddings.__version__)"
+python -c "import biembed; print(biembed.__version__)"
 ```
 
 ### Manual Verification
@@ -387,15 +387,16 @@ except ImportError:
     print("- Transformers not installed (optional)")
 
 try:
-    import glotlid
-    print("✓ GlotLID available")
+    from bilingual_embeddings.langid.glotlid_backend import GlotLIDFastText
+    print("✓ GlotLID-compatible fallback available")
 except ImportError:
-    print("- GlotLID not installed (optional)")
+    print("- GlotLID fallback dependencies not installed (optional)")
 
 # Test main package
-import bilingual_embeddings
-from bilingual_embeddings import Config, EmbeddingPipeline
-print("✓ BilingualEmbeddings package working")
+import bhaashik.embeddings
+import biembed
+from biembed import Config, EmbeddingPipeline
+print("✓ BilingualEmbeddings package aliases working")
 EOF
 ```
 

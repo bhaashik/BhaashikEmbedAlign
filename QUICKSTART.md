@@ -220,9 +220,10 @@ When shared corpora or pretrained resources are downloaded by `NLPLowResLangData
 ```bash
 # Check core imports
 python -c "
-import bilingual_embeddings
-from bilingual_embeddings import Config, EmbeddingPipeline
-print('Core OK — version', bilingual_embeddings.__version__)
+import bhaashik.embeddings
+import biembed
+from biembed import Config, EmbeddingPipeline
+print('Core OK — version', biembed.__version__)
 "
 
 # Check GPU

@@ -34,7 +34,7 @@ mypy biembed/ bilingual_embeddings/    # Type check
 
 ## Architecture Overview
 
-Version is 2.6.0 in both `pyproject.toml` and `bilingual_embeddings/__init__.py`. Python 3.8-3.12 supported; conda environment pins Python 3.10.
+Version is 3.0.0 in both `pyproject.toml` and `bilingual_embeddings/__init__.py`. Python 3.8-3.12 supported; conda environment pins Python 3.10.
 
 ### Package Aliases
 
@@ -150,11 +150,16 @@ biembed-langid                     # Language identification per line
 biembed-similarity                 # Bilingual sentence-pair similarity
 biembed-word-align                 # Neural word alignment
 biembed-train / be-train           # Song et al. (2020): DAPT → NMT → alignment layer training
-biembed-align / biembed-evaluate / biembed-clean-corpus  # Stubs (not yet implemented)
+biembed-align                      # Learn linear/orthogonal mapping from paired .npy matrices
+biembed-evaluate                   # Evaluate generated bilingual dictionaries
+biembed-clean-corpus               # Clean mono/parallel corpora using language ID
 ```
 
 All public entry points are named for `biembed` in `pyproject.toml` `[project.scripts]`. The implementation modules still live under `bilingual_embeddings/` for compatibility:
-- `bilingual_embeddings/cli.py` — dispatcher + train_command + stub functions
+- `bilingual_embeddings/cli.py` — dispatcher + train_command
+- `bilingual_embeddings/alignment_cli.py` — `biembed-align` and `be-align`
+- `bilingual_embeddings/evaluate_cli.py` — `biembed-evaluate` and `be-evaluate`
+- `bilingual_embeddings/clean_corpus_cli.py` — `biembed-clean-corpus` and `be-clean-corpus`
 - `bilingual_embeddings/corpus_repair_cli.py` — corpus repair
 - `bilingual_embeddings/langid_cli.py` — `biembed-langid` and `be-langid`
 - `bilingual_embeddings/similarity_cli.py` — `biembed-similarity` and `be-similarity`

@@ -1,6 +1,7 @@
 """Tests for language identification module."""
 
 import pytest
+from pathlib import Path
 
 from bilingual_embeddings.langid import LanguageIdentifier
 
@@ -68,6 +69,16 @@ class TestLanguageIdentifierBackends:
         li = LanguageIdentifier(backend='langid')
         lang, _ = li.identify('The quick brown fox.')
         assert lang == 'en'
+
+    def test_glotlid_fallback_backend_importable(self):
+        from bilingual_embeddings.langid.glotlid_backend import GlotLIDFastText
+        assert isinstance(GlotLIDFastText, type)
+
+    def test_glotlid_not_declared_as_pypi_dependency(self):
+        pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+        text = pyproject.read_text(encoding="utf-8")
+        langid_block = text.split("langid = [", 1)[1].split("]", 1)[0]
+        assert "glotlid" not in langid_block.lower()
 
 
 class TestIndicLangDetector:

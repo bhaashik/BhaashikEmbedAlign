@@ -10,9 +10,9 @@ langid          Identify the language of each line in a file
 similarity      Compute bilingual sentence-pair cosine similarity
 word-align      Neural word alignment using awesome-align (mBERT)
 train           DAPT → NMT fine-tuning → alignment layer training (Song et al. 2020)
-align           Align embeddings (not yet implemented)
-evaluate        Evaluate embeddings (not yet implemented)
-clean-corpus    Clean corpus with language ID (not yet implemented)
+align           Learn a supervised mapping between paired embedding matrices
+evaluate        Evaluate generated bilingual dictionaries
+clean-corpus    Clean monolingual or parallel corpora with language ID
 """
 
 import argparse
@@ -23,6 +23,9 @@ from bilingual_embeddings.corpus_repair_cli import repair_corpus_command  # noqa
 from bilingual_embeddings.langid_cli import langid_command  # noqa: F401
 from bilingual_embeddings.similarity_cli import similarity_command  # noqa: F401
 from bilingual_embeddings.word_align_cli import word_align_command  # noqa: F401
+from bilingual_embeddings.alignment_cli import align_command  # noqa: F401
+from bilingual_embeddings.evaluate_cli import evaluate_command  # noqa: F401
+from bilingual_embeddings.clean_corpus_cli import clean_corpus_command  # noqa: F401
 
 
 # ---------------------------------------------------------------------------
@@ -90,26 +93,6 @@ def train_command() -> None:
         sys.exit(1)
 
 
-def _not_implemented(name: str) -> None:
-    print(f"Error: '{name}' is not yet implemented.", file=sys.stderr)
-    sys.exit(1)
-
-
-def align_command() -> None:
-    """Placeholder for ``be-align``."""
-    _not_implemented("align")
-
-
-def evaluate_command() -> None:
-    """Placeholder for ``be-evaluate``."""
-    _not_implemented("evaluate")
-
-
-def clean_corpus_command() -> None:
-    """Placeholder for ``be-clean-corpus``."""
-    _not_implemented("clean-corpus")
-
-
 # ---------------------------------------------------------------------------
 # Top-level dispatcher
 # ---------------------------------------------------------------------------
@@ -129,7 +112,7 @@ _SUBCOMMANDS = {
         similarity_command,
     ),
     "word-align": (
-        "Neural word alignment — pipeline convenience tool (deprecated: use bhaashik-align)",
+        "Neural word alignment — local pipeline tool; use BhaashiPyAlign/bhaashik-align when installed",
         word_align_command,
     ),
     # Implemented
@@ -138,15 +121,15 @@ _SUBCOMMANDS = {
         train_command,
     ),
     "align": (
-        "Align embeddings [not yet implemented]",
+        "Learn a supervised mapping between paired embedding matrices",
         align_command,
     ),
     "evaluate": (
-        "Evaluate embeddings [not yet implemented]",
+        "Evaluate a generated bilingual dictionary",
         evaluate_command,
     ),
     "clean-corpus": (
-        "Clean corpus using language ID [not yet implemented]",
+        "Clean monolingual or parallel corpora using language ID",
         clean_corpus_command,
     ),
 }
@@ -165,6 +148,9 @@ def main() -> None:
             "  biembed-similarity   Bilingual sentence similarity\n"
             "  biembed-word-align   Neural word alignment\n"
             "  biembed-repair-corpus Parallel corpus repair\n"
+            "  biembed-align        Learn a supervised embedding mapping\n"
+            "  biembed-evaluate     Evaluate generated dictionaries\n"
+            "  biembed-clean-corpus  Clean corpora with language ID\n"
         ),
     )
     sub = parser.add_subparsers(dest="command", title="subcommands")
