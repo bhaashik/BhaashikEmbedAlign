@@ -19,8 +19,8 @@ python setup_project.py --all
 python setup_project.py --verify  # Verify installation
 
 # Testing
-# NOTE: pytest.ini takes precedence over pyproject.toml for pytest config.
-# Active markers (defined in pytest.ini): slow, integration, unit
+# pytest config is in pyproject.toml [tool.pytest.ini_options] (pytest.ini was removed in v2.8)
+# Active markers: slow, requires_model, requires_gpu, integration, unit
 pytest                                          # Run all tests
 pytest tests/test_config.py -v                  # Run specific file
 pytest tests/test_config.py::test_config_creation -v  # Run specific test
@@ -34,16 +34,26 @@ mypy biembed/ bilingual_embeddings/    # Type check
 
 ## Architecture Overview
 
-Version is 2.1.0 in `pyproject.toml` and `bilingual_embeddings/__init__.py`; git commits reference up to 2.6 (version constants have not been bumped to match). Python 3.8-3.12 supported; conda environment pins Python 3.10.
+Version is 2.6.0 in both `pyproject.toml` and `bilingual_embeddings/__init__.py`. Python 3.8-3.12 supported; conda environment pins Python 3.10.
 
 ### Package Aliases
 
-Three package names all resolve to the same implementation in `bilingual_embeddings/`:
-- `biembed` — canonical short alias; `biembed/__init__.py` re-exports from `bilingual_embeddings` and redirects `__path__` to it
-- `bi_embed` — additional alias (empty stub)
-- `bilingual_embeddings` — the actual implementation tree
+Four package names all resolve to the same implementation in `bilingual_embeddings/`:
 
-Always add new code to `bilingual_embeddings/`; the aliases pick it up automatically.
+| Package | Role | Use when |
+|---|---|---|
+| `bhaashik.embeddings` | BhaashikKit ecosystem public surface | Integrating with the BhaashikKit toolchain |
+| `biembed` | Canonical short alias | Researcher/developer scripts, notebooks, new code |
+| `bi_embed` | Compatibility alias | Legacy code only |
+| `bilingual_embeddings` | Implementation tree | Internal imports, tests against internals |
+
+Compatibility policy (mirrors BhaashikKit convention):
+- `bhaashik.embeddings` — documented public import for BhaashikKit ecosystem
+- `biembed` — preferred import for researchers and developers
+- `bilingual_embeddings` — implementation / compatibility path
+- `bi_embed` — legacy alias, not for new code
+
+Always add new code to `bilingual_embeddings/`; all aliases pick it up automatically via `__path__` redirect.
 
 ### Main Entry Points
 
