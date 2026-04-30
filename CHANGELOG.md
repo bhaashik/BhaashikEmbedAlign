@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.1.0 - 2026-05-01
+
+### Added
+- Added ISO 639-3 Indic language profiles and normalization utilities.
+- Added seed lexicon extraction, merge, filtering, and stats commands.
+- Added bilingual anchor mapping and nearest-neighbor anchor mining.
+- Added tokenizer candidate selection, tokenizer extension planning, and embedding transplant artifacts.
+- Added MLM/TLM pretraining objectives and lexical-anchor loss integration for `mlm_tlm_lexical`.
+- Added extension implementation plan and deterministic tests for the new non-model pipeline pieces.
+
+### Changed
+- Extended `biembed` and `be-*` CLI entry points with Indic normalization, lexicon, anchors, and tokenizer commands.
+- Kept heavy model behavior lazy and optional while preserving existing DAPT defaults.
+
+### Verified
+- `pytest -q`: 265 passed, 24 skipped.
+
 ## 3.0.0 - 2026-04-30
 
 ### Added

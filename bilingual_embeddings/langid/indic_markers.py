@@ -23,6 +23,9 @@ from __future__ import annotations
 
 from typing import Dict, List, Tuple
 
+from bilingual_embeddings.indic.languages import all_aliases as profile_aliases
+from bilingual_embeddings.indic.languages import canonical_code
+
 # ---------------------------------------------------------------------------
 # Grammatical marker dictionaries
 # keyed by canonical 3-letter ISO 639-3 code
@@ -77,30 +80,26 @@ LANGUAGE_MARKERS: Dict[str, List[str]] = {
 # ---------------------------------------------------------------------------
 
 LANG_ALIASES: Dict[str, List[str]] = {
-    "bho": ["bho", "bh", "bhojpuri"],
-    "hin": ["hin", "hi", "hindi"],
-    "mai": ["mai", "mt", "maithili"],
-    "mag": ["mag", "mg", "magahi"],
-    "en":  ["en",  "eng", "english"],
-    "bn":  ["bn",  "ben", "bangla", "bengali"],
-    "ur":  ["ur",  "urd", "urdu"],
-    "ne":  ["ne",  "nep", "nepali"],
-    "pa":  ["pa",  "pan", "punjabi"],
-    "mr":  ["mr",  "mar", "marathi"],
-    "gu":  ["gu",  "guj", "gujarati"],
-    "ta":  ["ta",  "tam", "tamil"],
-    "te":  ["te",  "tel", "telugu"],
-    "kn":  ["kn",  "kan", "kannada"],
-    "ml":  ["ml",  "mal", "malayalam"],
-    "or":  ["or",  "ori", "odia"],
-    "sa":  ["sa",  "san", "sanskrit"],
-}
-
-# Reverse lookup: alias → canonical
-_ALIAS_TO_CANONICAL: Dict[str, str] = {
-    alias: code
-    for code, aliases in LANG_ALIASES.items()
-    for alias in aliases
+    "awa": list(profile_aliases("awa")),
+    "bho": list(profile_aliases("bho")),
+    "bra": list(profile_aliases("bra")),
+    "mag": list(profile_aliases("mag")),
+    "mai": list(profile_aliases("mai")),
+    "mwr": list(profile_aliases("mwr")),
+    "npi": list(profile_aliases("npi")),
+    "hin": list(profile_aliases("hin")),
+    "eng": list(profile_aliases("eng")),
+    "ben": list(profile_aliases("ben")),
+    "urd": list(profile_aliases("urd")),
+    "pan": list(profile_aliases("pan")),
+    "mar": list(profile_aliases("mar")),
+    "guj": list(profile_aliases("guj")),
+    "tam": list(profile_aliases("tam")),
+    "tel": list(profile_aliases("tel")),
+    "kan": list(profile_aliases("kan")),
+    "mal": list(profile_aliases("mal")),
+    "ory": list(profile_aliases("ory")),
+    "san": list(profile_aliases("san")),
 }
 
 # Languages for which marker-based LID is available
@@ -110,27 +109,6 @@ SUPPORTED_MARKER_LANGS = set(LANGUAGE_MARKERS)
 # ---------------------------------------------------------------------------
 # Helper functions
 # ---------------------------------------------------------------------------
-
-def canonical_code(lang: str) -> str:
-    """Resolve any code variant or name to the canonical 3-letter ISO code.
-
-    Examples::
-
-        canonical_code("hi")        → "hin"
-        canonical_code("bhojpuri")  → "bho"
-        canonical_code("hin")       → "hin"
-
-    Raises:
-        ValueError: If the code is not in the alias table.
-    """
-    result = _ALIAS_TO_CANONICAL.get(lang.lower())
-    if result is None:
-        raise ValueError(
-            f"Unknown language code or name: {lang!r}. "
-            f"Supported: {', '.join(sorted(LANG_ALIASES))}"
-        )
-    return result
-
 
 def all_aliases(lang: str) -> List[str]:
     """Return all known file-suffix aliases for a language."""

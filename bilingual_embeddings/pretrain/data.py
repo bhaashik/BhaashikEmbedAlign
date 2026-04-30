@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 import torch
 from torch.utils.data import Dataset
@@ -119,6 +119,43 @@ class ParallelToMonolingualDataset(Dataset):
 
     def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
         return self._inner[idx]
+
+
+class TextListDataset(Dataset):
+    """Tokenized text-list dataset for MLM-compatible objectives.
+
+    This supports TLM text sequences and mixed MLM/TLM streams while continuing
+    to use HuggingFace's MLM collator for dynamic masking.
+    """
+
+    def __init__(
+        self,
+        texts: Sequence[str],
+        tokenizer,
+        max_seq_length: int = 128,
+        max_samples: Optional[int] = None,
+    ) -> None:
+        self.tokenizer = tokenizer
+        self.max_seq_length = max_seq_length
+        selected = list(texts)
+        if max_samples is not None:
+            selected = selected[:max_samples]
+        self.encodings = self._tokenize(selected)
+
+    def _tokenize(self, lines: List[str]) -> Dict[str, torch.Tensor]:
+        return self.tokenizer(
+            lines,
+            truncation=True,
+            max_length=self.max_seq_length,
+            padding="max_length",
+            return_tensors="pt",
+        )
+
+    def __len__(self) -> int:
+        return self.encodings["input_ids"].shape[0]
+
+    def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
+        return {k: v[idx] for k, v in self.encodings.items()}
 
 
 # ---------------------------------------------------------------------------

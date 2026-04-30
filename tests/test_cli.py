@@ -34,6 +34,22 @@ class TestCLIImports:
         from bilingual_embeddings.corpus_repair_cli import repair_corpus_command
         assert callable(repair_corpus_command)
 
+    def test_indic_normalize_cli_imports(self):
+        from bilingual_embeddings.indic_normalize_cli import indic_normalize_command
+        assert callable(indic_normalize_command)
+
+    def test_lexicon_cli_imports(self):
+        from bilingual_embeddings.lexicon_cli import lexicon_command
+        assert callable(lexicon_command)
+
+    def test_anchors_cli_imports(self):
+        from bilingual_embeddings.anchors_cli import anchors_command
+        assert callable(anchors_command)
+
+    def test_tokenizer_cli_imports(self):
+        from bilingual_embeddings.tokenizer_cli import tokenizer_command
+        assert callable(tokenizer_command)
+
     def test_bhaashik_namespace_imports(self):
         from bhaashik.embeddings import Config, EmbeddingPipeline
         from bhaashik.embeddings.core import Config as CoreConfig
@@ -113,6 +129,22 @@ class TestCLIHelp:
                 ["biembed-clean-corpus", "--help"],
                 ["mono", "parallel", "Examples:"],
             ),
+            (
+                ["biembed-indic-normalize", "--help"],
+                ["--language", "--input", "--output", "Examples:"],
+            ),
+            (
+                ["biembed-lexicon", "--help"],
+                ["extract", "merge", "filter", "stats", "Examples:"],
+            ),
+            (
+                ["biembed-anchors", "--help"],
+                ["map", "mine", "--source-vectors", "Examples:"],
+            ),
+            (
+                ["biembed-tokenizer", "--help"],
+                ["select", "transplant", "--corpus", "--language", "Examples:"],
+            ),
         ],
     )
     def test_direct_help_exits_zero_with_examples(self, argv, expected, capsys):
@@ -120,12 +152,20 @@ class TestCLIHelp:
             "biembed-align": "bilingual_embeddings.alignment_cli",
             "biembed-evaluate": "bilingual_embeddings.evaluate_cli",
             "biembed-clean-corpus": "bilingual_embeddings.clean_corpus_cli",
+            "biembed-indic-normalize": "bilingual_embeddings.indic_normalize_cli",
+            "biembed-lexicon": "bilingual_embeddings.lexicon_cli",
+            "biembed-anchors": "bilingual_embeddings.anchors_cli",
+            "biembed-tokenizer": "bilingual_embeddings.tokenizer_cli",
         }
         module_name = commands[argv[0]]
         command_name = {
             "biembed-align": "align_command",
             "biembed-evaluate": "evaluate_command",
             "biembed-clean-corpus": "clean_corpus_command",
+            "biembed-indic-normalize": "indic_normalize_command",
+            "biembed-lexicon": "lexicon_command",
+            "biembed-anchors": "anchors_command",
+            "biembed-tokenizer": "tokenizer_command",
         }[argv[0]]
 
         module = __import__(module_name, fromlist=[command_name])
@@ -144,6 +184,10 @@ class TestCLIHelp:
             ("align", "--source"),
             ("evaluate", "--generated"),
             ("clean-corpus", "mono"),
+            ("indic-normalize", "--language"),
+            ("lexicon", "extract"),
+            ("anchors", "map"),
+            ("tokenizer", "select"),
         ],
     )
     def test_dispatcher_subcommand_help(self, subcommand, expected, capsys):
@@ -184,6 +228,174 @@ class TestImplementedCLIs:
         sys.argv = ["biembed-evaluate", "--generated", str(generated), "--gold", str(gold), "--k", "1"]
         evaluate_command()
         assert '"precision@1": 1.0' in capsys.readouterr().out
+
+    def test_indic_normalize_writes_output_and_stats(self, tmp_path, capsys):
+        from bilingual_embeddings.indic_normalize_cli import indic_normalize_command
+
+        inp = tmp_path / "hi.txt"
+        out = tmp_path / "hin.norm.txt"
+        inp.write_text("यह  वाक्य  है ।\n", encoding="utf-8")
+
+        sys.argv = [
+            "biembed-indic-normalize",
+            "--language",
+            "hi",
+            "--input",
+            str(inp),
+            "--output",
+            str(out),
+        ]
+        indic_normalize_command()
+
+        assert out.read_text(encoding="utf-8") == "यह वाक्य है।\n"
+        assert '"language": "hin"' in capsys.readouterr().out
+
+    def test_lexicon_extract_writes_tsv(self, tmp_path):
+        from bilingual_embeddings.lexicon_cli import lexicon_command
+
+        src = tmp_path / "bho.txt"
+        tgt = tmp_path / "hin.txt"
+        out = tmp_path / "lexicon.tsv"
+        src.write_text("हम घर जाई ।\n", encoding="utf-8")
+        tgt.write_text("मैं घर जाऊँगा ।\n", encoding="utf-8")
+
+        sys.argv = [
+            "biembed-lexicon",
+            "extract",
+            "--source",
+            str(src),
+            "--target",
+            str(tgt),
+            "--source-lang",
+            "bho",
+            "--target-lang",
+            "hi",
+            "--output",
+            str(out),
+            "--min-score",
+            "0.1",
+        ]
+        lexicon_command()
+
+        text = out.read_text(encoding="utf-8")
+        assert text.startswith("src_word\ttgt_word\tscore")
+        assert "\tbho\thin\t" in text
+
+    def test_anchors_map_and_mine_write_files(self, tmp_path):
+        from bilingual_embeddings.anchors_cli import anchors_command
+        from bilingual_embeddings.lexicon import LexiconEntry, write_lexicon
+
+        src_vec = tmp_path / "src.vec"
+        tgt_vec = tmp_path / "tgt.vec"
+        lexicon = tmp_path / "seed.tsv"
+        mapping = tmp_path / "mapping.npz"
+        anchors = tmp_path / "anchors.tsv"
+        src_vec.write_text("2 2\nघर 1 0\nकिताब 0 1\n", encoding="utf-8")
+        tgt_vec.write_text("2 2\nhouse 1 0\nbook 0 1\n", encoding="utf-8")
+        write_lexicon(
+            [
+                LexiconEntry("घर", "house", 1.0, "hin", "eng", "seed"),
+                LexiconEntry("किताब", "book", 1.0, "hin", "eng", "seed"),
+            ],
+            lexicon,
+        )
+
+        sys.argv = [
+            "biembed-anchors",
+            "map",
+            "--source-vectors",
+            str(src_vec),
+            "--target-vectors",
+            str(tgt_vec),
+            "--lexicon",
+            str(lexicon),
+            "--source-lang",
+            "hi",
+            "--target-lang",
+            "en",
+            "--output",
+            str(mapping),
+        ]
+        anchors_command()
+        assert mapping.exists()
+
+        sys.argv = [
+            "biembed-anchors",
+            "mine",
+            "--source-vectors",
+            str(src_vec),
+            "--target-vectors",
+            str(tgt_vec),
+            "--mapping",
+            str(mapping),
+            "--output",
+            str(anchors),
+            "--min-score",
+            "0.99",
+        ]
+        anchors_command()
+        text = anchors.read_text(encoding="utf-8")
+        assert "घर\thouse" in text
+
+    def test_tokenizer_select_writes_jsonl(self, tmp_path, capsys):
+        from bilingual_embeddings.tokenizer_cli import tokenizer_command
+
+        corpus = tmp_path / "bho.txt"
+        output = tmp_path / "tokens.jsonl"
+        corpus.write_text("घर घर किताब\n", encoding="utf-8")
+
+        sys.argv = [
+            "biembed-tokenizer",
+            "select",
+            "--language",
+            "bho",
+            "--corpus",
+            str(corpus),
+            "--output",
+            str(output),
+            "--min-frequency",
+            "1",
+        ]
+        tokenizer_command()
+
+        text = output.read_text(encoding="utf-8")
+        assert '"token": "घर"' in text
+        assert '"language": "bho"' in capsys.readouterr().out
+
+    def test_tokenizer_transplant_writes_npz_and_metadata(self, tmp_path, capsys):
+        from bilingual_embeddings.tokenizer_cli import tokenizer_command
+        from bilingual_embeddings.vocab.token_selection import TokenCandidate, write_token_candidates
+
+        candidates = tmp_path / "tokens.jsonl"
+        vectors = tmp_path / "vectors.txt"
+        output = tmp_path / "init.npz"
+        metadata = tmp_path / "init.json"
+        write_token_candidates(
+            [
+                TokenCandidate("घर", 3.0, 3, "hin", ("corpus",)),
+                TokenCandidate("किताब", 2.0, 2, "hin", ("corpus",)),
+            ],
+            candidates,
+        )
+        vectors.write_text("2 2\nघर 1 0\n##किताब 0 1\n", encoding="utf-8")
+
+        sys.argv = [
+            "biembed-tokenizer",
+            "transplant",
+            "--candidates",
+            str(candidates),
+            "--existing-vectors",
+            str(vectors),
+            "--output",
+            str(output),
+            "--metadata-output",
+            str(metadata),
+        ]
+        tokenizer_command()
+
+        assert output.exists()
+        assert '"source": "exact"' in metadata.read_text(encoding="utf-8")
+        assert '"tokens": 2' in capsys.readouterr().out
 
 
 class TestWordAlignCLI:

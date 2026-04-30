@@ -15,10 +15,17 @@ from bilingual_embeddings.pretrain.config import PretrainConfig
 from bilingual_embeddings.pretrain.data import (
     MonolingualDataset,
     ParallelToMonolingualDataset,
+    TextListDataset,
 )
+from bilingual_embeddings.pretrain.lexical_trainer import make_lexical_mlm_trainer_class
+from bilingual_embeddings.pretrain.losses import build_lexical_anchor_pairs
+from bilingual_embeddings.pretrain.tlm_data import build_tlm_texts, mix_mlm_tlm_texts
+from bilingual_embeddings.lexicon.io import read_lexicon
 from bilingual_embeddings.vocab.shared_vocab import prepare_tokenizer
 
 logger = logging.getLogger(__name__)
+
+_PLACEHOLDER_LANGS = {"src", "source", "tgt", "target"}
 
 
 class BilingualMLMTrainer:
@@ -82,7 +89,57 @@ class BilingualMLMTrainer:
         # ------------------------------------------------------------------ #
         # Dataset                                                              #
         # ------------------------------------------------------------------ #
-        if cfg.use_parallel_for_training:
+        if cfg.objective == "tlm":
+            logger.info(
+                "Building TLM dataset from parallel corpus: %s / %s",
+                cfg.corpus_src,
+                cfg.corpus_tgt,
+            )
+            src_lines = Path(cfg.corpus_src).read_text(encoding="utf-8").splitlines()
+            tgt_lines = Path(cfg.corpus_tgt).read_text(encoding="utf-8").splitlines()
+            tlm_texts = build_tlm_texts(
+                src_lines,
+                tgt_lines,
+                src_lang=self.src_lang,
+                tgt_lang=self.tgt_lang,
+                separator=f" {tokenizer.sep_token or '[SEP]'} ",
+                max_samples=max_train_samples,
+            )
+            dataset = TextListDataset(
+                tlm_texts,
+                tokenizer=tokenizer,
+                max_seq_length=cfg.max_seq_length,
+            )
+        elif cfg.objective in {"mlm_tlm", "mlm_tlm_lexical"}:
+            logger.info("Building mixed MLM/TLM dataset")
+            if cfg.use_parallel_for_training:
+                mlm_src = Path(cfg.corpus_src).read_text(encoding="utf-8").splitlines()
+                mlm_tgt = Path(cfg.corpus_tgt).read_text(encoding="utf-8").splitlines()
+            else:
+                mlm_src = Path(cfg.src_corpus).read_text(encoding="utf-8").splitlines()
+                mlm_tgt = Path(cfg.tgt_corpus).read_text(encoding="utf-8").splitlines()
+            par_src = Path(cfg.corpus_src).read_text(encoding="utf-8").splitlines()
+            par_tgt = Path(cfg.corpus_tgt).read_text(encoding="utf-8").splitlines()
+            mlm_texts = [line.strip() for line in (mlm_src + mlm_tgt) if line.strip()]
+            tlm_texts = build_tlm_texts(
+                par_src,
+                par_tgt,
+                src_lang=self.src_lang,
+                tgt_lang=self.tgt_lang,
+                separator=f" {tokenizer.sep_token or '[SEP]'} ",
+            )
+            mixed = mix_mlm_tlm_texts(
+                mlm_texts,
+                tlm_texts,
+                tlm_probability=cfg.tlm_probability,
+            )
+            dataset = TextListDataset(
+                mixed,
+                tokenizer=tokenizer,
+                max_seq_length=cfg.max_seq_length,
+                max_samples=max_train_samples,
+            )
+        elif cfg.use_parallel_for_training:
             logger.info(
                 "Building monolingual MLM dataset from parallel corpus: %s / %s",
                 cfg.corpus_src,
@@ -136,6 +193,26 @@ class BilingualMLMTrainer:
             mlm_probability=cfg.mlm_probability,
         )
 
+        lexical_anchor_pairs = []
+        trainer_class = Trainer
+        if cfg.objective == "mlm_tlm_lexical":
+            logger.info("Loading lexical anchors from: %s", cfg.lexicon_path)
+            lexicon_entries = read_lexicon(cfg.lexicon_path)
+            src_filter = None if self.src_lang in _PLACEHOLDER_LANGS else self.src_lang
+            tgt_filter = None if self.tgt_lang in _PLACEHOLDER_LANGS else self.tgt_lang
+            lexical_anchor_pairs = build_lexical_anchor_pairs(
+                lexicon_entries,
+                tokenizer,
+                src_lang=src_filter,
+                tgt_lang=tgt_filter,
+            )
+            logger.info(
+                "Resolved %d lexical token anchor pairs from %d lexicon entries",
+                len(lexical_anchor_pairs),
+                len(lexicon_entries),
+            )
+            trainer_class = make_lexical_mlm_trainer_class(Trainer)
+
         # ------------------------------------------------------------------ #
         # Training arguments                                                   #
         # ------------------------------------------------------------------ #
@@ -162,13 +239,22 @@ class BilingualMLMTrainer:
         # ------------------------------------------------------------------ #
         # Train                                                                #
         # ------------------------------------------------------------------ #
-        trainer = Trainer(
-            model=model,
-            args=training_args,
-            train_dataset=dataset,
-            data_collator=data_collator,
-            tokenizer=tokenizer,
-        )
+        trainer_kwargs = {
+            "model": model,
+            "args": training_args,
+            "train_dataset": dataset,
+            "data_collator": data_collator,
+            "tokenizer": tokenizer,
+        }
+        if cfg.objective == "mlm_tlm_lexical":
+            trainer_kwargs.update(
+                {
+                    "lexical_anchor_pairs": lexical_anchor_pairs,
+                    "lexical_loss_weight": cfg.lexical_loss_weight,
+                    "lexical_loss_type": cfg.lexical_loss_type,
+                }
+            )
+        trainer = trainer_class(**trainer_kwargs)
 
         logger.info("Starting continued MLM pre-training ...")
         trainer.train()

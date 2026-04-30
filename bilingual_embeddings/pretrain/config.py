@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Literal, Optional
+
+PretrainObjective = Literal["mlm", "tlm", "mlm_tlm", "mlm_tlm_lexical"]
+LexicalLossType = Literal["cosine", "mse"]
 
 
 @dataclass
@@ -45,6 +48,17 @@ class PretrainConfig:
         logging_steps: Log every N steps.
         dataloader_num_workers: Number of DataLoader worker processes.
         seed: Random seed for reproducibility.
+        objective: Continued-pretraining objective. ``mlm`` preserves the
+            legacy DAPT behavior. ``tlm`` builds translation-language-modeling
+            examples from parallel lines. ``mlm_tlm`` combines both streams.
+            ``mlm_tlm_lexical`` is reserved for the later lexical-loss phase.
+        tlm_probability: Fraction of examples drawn from TLM when
+            objective="mlm_tlm". Values are interpreted by deterministic
+            dataset construction, not by random sampling.
+        lexicon_path: Optional seed lexicon for later lexical-loss training.
+        lexical_loss_weight: Weight for lexical anchor loss when the lexical
+            objective is enabled.
+        lexical_loss_type: Lexical anchor loss type.
     """
 
     # Model
@@ -59,6 +73,13 @@ class PretrainConfig:
     corpus_src: Optional[str] = None
     corpus_tgt: Optional[str] = None
     use_parallel_for_training: bool = False
+
+    # Objective selection
+    objective: PretrainObjective = "mlm"
+    tlm_probability: float = 0.5
+    lexicon_path: Optional[str] = None
+    lexical_loss_weight: float = 0.1
+    lexical_loss_type: LexicalLossType = "cosine"
 
     # Shared vocabulary
     shared_vocab: bool = False
@@ -83,16 +104,32 @@ class PretrainConfig:
 
     def validate(self) -> None:
         """Raise ValueError if required fields are missing."""
-        if self.use_parallel_for_training:
+        if self.objective not in {"mlm", "tlm", "mlm_tlm", "mlm_tlm_lexical"}:
+            raise ValueError(f"Unknown pretraining objective: {self.objective!r}")
+        if not 0.0 <= self.tlm_probability <= 1.0:
+            raise ValueError("tlm_probability must be in [0, 1].")
+        if self.lexical_loss_weight < 0.0:
+            raise ValueError("lexical_loss_weight must be >= 0.")
+        if self.lexical_loss_type not in {"cosine", "mse"}:
+            raise ValueError(f"Unknown lexical_loss_type: {self.lexical_loss_type!r}")
+
+        requires_parallel = self.objective in {"tlm", "mlm_tlm", "mlm_tlm_lexical"}
+
+        if self.use_parallel_for_training or requires_parallel:
             if not self.corpus_src or not self.corpus_tgt:
                 raise ValueError(
-                    "use_parallel_for_training=True requires corpus_src and corpus_tgt."
+                    "Parallel objectives require corpus_src and corpus_tgt."
                 )
-        else:
+
+        requires_mlm_mono = self.objective in {"mlm", "mlm_tlm", "mlm_tlm_lexical"}
+        if not self.use_parallel_for_training and requires_mlm_mono:
             if not self.src_corpus or not self.tgt_corpus:
                 raise ValueError(
-                    "use_parallel_for_training=False requires src_corpus and tgt_corpus."
+                    "MLM objectives with use_parallel_for_training=False require "
+                    "src_corpus and tgt_corpus."
                 )
+        if self.objective == "mlm_tlm_lexical" and not self.lexicon_path:
+            raise ValueError("objective='mlm_tlm_lexical' requires lexicon_path.")
         if self.shared_vocab:
             if not self.vocab_output_dir:
                 raise ValueError(
