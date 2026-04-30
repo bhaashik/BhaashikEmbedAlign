@@ -17,6 +17,7 @@ from bilingual_embeddings.pretrain.data import (
     ParallelToMonolingualDataset,
     TextListDataset,
 )
+from bilingual_embeddings.pretrain.distillation import make_distillation_mlm_trainer_class
 from bilingual_embeddings.pretrain.lexical_trainer import make_lexical_mlm_trainer_class
 from bilingual_embeddings.pretrain.losses import build_lexical_anchor_pairs
 from bilingual_embeddings.pretrain.tlm_data import build_tlm_texts, mix_mlm_tlm_texts
@@ -173,6 +174,8 @@ class BilingualMLMTrainer:
         # ------------------------------------------------------------------ #
         logger.info("Loading base model: %s", cfg.model_name)
         model = AutoModelForMaskedLM.from_pretrained(cfg.model_name)
+        if cfg.distillation_weight > 0.0 and cfg.distillation_loss != "logits_kl":
+            model.config.output_hidden_states = True
 
         if cfg.shared_vocab:
             new_vocab_size = tokenizer.vocab_size
@@ -213,6 +216,18 @@ class BilingualMLMTrainer:
             )
             trainer_class = make_lexical_mlm_trainer_class(Trainer)
 
+        teacher_model = None
+        if cfg.distillation_weight > 0.0:
+            logger.info("Loading teacher model for distillation: %s", cfg.teacher_model_name)
+            teacher_model = AutoModelForMaskedLM.from_pretrained(cfg.teacher_model_name)
+            if cfg.distillation_loss != "logits_kl":
+                teacher_model.config.output_hidden_states = True
+            if cfg.teacher_device:
+                teacher_model.to(cfg.teacher_device)
+            for parameter in teacher_model.parameters():
+                parameter.requires_grad_(False)
+            trainer_class = make_distillation_mlm_trainer_class(trainer_class)
+
         # ------------------------------------------------------------------ #
         # Training arguments                                                   #
         # ------------------------------------------------------------------ #
@@ -252,6 +267,16 @@ class BilingualMLMTrainer:
                     "lexical_anchor_pairs": lexical_anchor_pairs,
                     "lexical_loss_weight": cfg.lexical_loss_weight,
                     "lexical_loss_type": cfg.lexical_loss_type,
+                }
+            )
+        if cfg.distillation_weight > 0.0:
+            trainer_kwargs.update(
+                {
+                    "teacher_model": teacher_model,
+                    "distillation_weight": cfg.distillation_weight,
+                    "distillation_loss_type": cfg.distillation_loss,
+                    "distillation_layers": cfg.distillation_layers,
+                    "teacher_device": cfg.teacher_device,
                 }
             )
         trainer = trainer_class(**trainer_kwargs)

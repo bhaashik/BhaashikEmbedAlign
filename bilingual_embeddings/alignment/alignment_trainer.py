@@ -30,6 +30,9 @@ from tqdm import tqdm
 
 from bilingual_embeddings.alignment.concentration_loss import concentration_loss
 from bilingual_embeddings.alignment.dedicated_layer import AlignmentLayer
+from bilingual_embeddings.alignment.supervision import lexical_alignment_loss
+from bilingual_embeddings.lexicon.io import read_lexicon
+from bilingual_embeddings.pretrain.losses import build_lexical_anchor_pairs
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +62,10 @@ class AlignmentTrainerConfig:
         freeze_nmt: If True, only the alignment layer parameters are updated;
             the NMT encoder-decoder weights are frozen.  Useful when the
             parallel corpus is small.
+        lexicon_path: Optional canonical seed lexicon TSV for lexical alignment
+            supervision.
+        lexical_loss_weight: Weight on lexical alignment supervision. Disabled
+            when zero or when lexicon_path is unset.
     """
 
     nmt_model_path: str = "models/nmt"
@@ -81,12 +88,18 @@ class AlignmentTrainerConfig:
     seed: int = 42
     max_train_samples: Optional[int] = None
     freeze_nmt: bool = False
+    lexicon_path: Optional[str] = None
+    lexical_loss_weight: float = 0.0
 
     def validate(self) -> None:
         if not self.corpus_src or not self.corpus_tgt:
             raise ValueError(
                 "AlignmentTrainerConfig requires corpus_src and corpus_tgt."
             )
+        if self.lexical_loss_weight < 0.0:
+            raise ValueError("lexical_loss_weight must be >= 0.")
+        if self.lexical_loss_weight > 0.0 and not self.lexicon_path:
+            raise ValueError("lexical_loss_weight > 0 requires lexicon_path.")
 
 
 class AlignmentTrainer:
@@ -159,6 +172,20 @@ class AlignmentTrainer:
         )
         logger.info("Training pairs: %d", len(dataset))
 
+        lexical_anchor_pairs = []
+        if cfg.lexical_loss_weight > 0.0:
+            logger.info("Loading lexical alignment supervision from: %s", cfg.lexicon_path)
+            lexicon_entries = read_lexicon(cfg.lexicon_path)
+            lexical_anchor_pairs = build_lexical_anchor_pairs(
+                lexicon_entries,
+                tokenizer,
+            )
+            logger.info(
+                "Resolved %d lexical alignment token pairs from %d lexicon entries",
+                len(lexical_anchor_pairs),
+                len(lexicon_entries),
+            )
+
         # ------------------------------------------------------------------ #
         # NMT model                                                            #
         # ------------------------------------------------------------------ #
@@ -223,6 +250,7 @@ class AlignmentTrainer:
         total_loss_acc = 0.0
         nmt_loss_acc = 0.0
         conc_loss_acc = 0.0
+        lexical_loss_acc = 0.0
 
         for epoch in range(1, cfg.num_train_epochs + 1):
             logger.info("=== Epoch %d / %d ===", epoch, cfg.num_train_epochs)
@@ -285,11 +313,23 @@ class AlignmentTrainer:
                     )
 
                     conc = concentration_loss(alpha, padding_mask=tgt_pad_mask)
+                    lex_loss = lexical_alignment_loss(
+                        alpha,
+                        source_token_ids=input_ids,
+                        target_token_ids=dec_input_ids,
+                        anchor_pairs=lexical_anchor_pairs,
+                        source_padding_mask=src_pad_mask,
+                        target_padding_mask=tgt_pad_mask,
+                    )
 
                     # -------------------------------------------------- #
                     # Combined loss                                         #
                     # -------------------------------------------------- #
-                    loss = nmt_loss + cfg.lambda_conc * conc
+                    loss = (
+                        nmt_loss
+                        + cfg.lambda_conc * conc
+                        + cfg.lexical_loss_weight * lex_loss
+                    )
                     loss = loss / cfg.gradient_accumulation_steps
 
                 # Backward
@@ -301,6 +341,7 @@ class AlignmentTrainer:
                 total_loss_acc += loss.item() * cfg.gradient_accumulation_steps
                 nmt_loss_acc += nmt_loss.item()
                 conc_loss_acc += conc.item()
+                lexical_loss_acc += lex_loss.item()
 
                 # Optimizer step every gradient_accumulation_steps
                 if (step + 1) % cfg.gradient_accumulation_steps == 0:
@@ -319,15 +360,17 @@ class AlignmentTrainer:
                     if global_step % cfg.logging_steps == 0:
                         n = cfg.logging_steps * cfg.gradient_accumulation_steps
                         logger.info(
-                            "Step %d | loss=%.4f  nmt=%.4f  conc=%.4f",
+                            "Step %d | loss=%.4f  nmt=%.4f  conc=%.4f  lexical=%.4f",
                             global_step,
                             total_loss_acc / n,
                             nmt_loss_acc / n,
                             conc_loss_acc / n,
+                            lexical_loss_acc / n,
                         )
                         total_loss_acc = 0.0
                         nmt_loss_acc = 0.0
                         conc_loss_acc = 0.0
+                        lexical_loss_acc = 0.0
 
                 loop.set_postfix(
                     loss=f"{loss.item() * cfg.gradient_accumulation_steps:.4f}"

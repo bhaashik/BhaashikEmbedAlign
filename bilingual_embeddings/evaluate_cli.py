@@ -1,4 +1,4 @@
-"""CLI for bilingual dictionary evaluation (``biembed-evaluate``)."""
+"""CLI for bilingual dictionary and word-alignment evaluation."""
 
 from __future__ import annotations
 
@@ -9,6 +9,10 @@ from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
 from bilingual_embeddings.dictionary.evaluator import DictionaryEvaluator
+from bilingual_embeddings.evaluation.alignment import (
+    alignment_metrics,
+    read_pharaoh_alignment_file,
+)
 
 
 GeneratedDict = Dict[str, List[Tuple[str, float]]]
@@ -18,12 +22,13 @@ GoldDict = Dict[str, Set[str]]
 def _build_parser() -> argparse.ArgumentParser:
     return argparse.ArgumentParser(
         prog="biembed-evaluate",
-        description="Evaluate a generated bilingual dictionary against a gold dictionary.",
+        description="Evaluate generated bilingual dictionaries or word alignments.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
   biembed-evaluate --generated predictions.tsv --gold gold.tsv
   biembed-evaluate --generated predictions.json --gold gold.json --format json
   biembed-evaluate --generated predictions.tsv --gold gold.tsv --k 1,5,10 --output metrics.json
+  biembed-evaluate --task alignment --predicted pred.align --sure sure.align --possible possible.align
 
 Accepted TSV formats:
   generated: source<TAB>target[<TAB>score]
@@ -32,13 +37,28 @@ Accepted TSV formats:
 JSON formats:
   generated: {"src": [["tgt", 0.9], ["alt", 0.7]]} or {"src": ["tgt", "alt"]}
   gold:      {"src": ["tgt", "alt"]}
+
+Alignment format:
+  Pharaoh links, one sentence per line: 0-0 1-2 2-1
 """,
     )
 
 
 def _add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--generated", required=True, help="Generated dictionary (.tsv or .json).")
-    parser.add_argument("--gold", required=True, help="Gold dictionary (.tsv or .json).")
+    parser.add_argument(
+        "--task",
+        choices=["dictionary", "alignment"],
+        default="dictionary",
+        help="Evaluation task. (default: dictionary)",
+    )
+    parser.add_argument("--generated", help="Generated dictionary (.tsv or .json).")
+    parser.add_argument("--gold", help="Gold dictionary (.tsv or .json).")
+    parser.add_argument("--predicted", help="Predicted Pharaoh alignment file for --task alignment.")
+    parser.add_argument("--sure", help="Sure gold Pharaoh alignment file for --task alignment.")
+    parser.add_argument(
+        "--possible",
+        help="Optional possible gold Pharaoh alignment file. Defaults to --sure.",
+    )
     parser.add_argument(
         "--format",
         choices=["auto", "tsv", "json"],
@@ -107,6 +127,31 @@ def evaluate_command() -> None:
     args = parser.parse_args()
 
     try:
+        if args.task == "alignment":
+            if not args.predicted or not args.sure:
+                parser.error("--task alignment requires --predicted and --sure")
+            possible = (
+                read_pharaoh_alignment_file(args.possible)
+                if args.possible
+                else None
+            )
+            metrics = alignment_metrics(
+                read_pharaoh_alignment_file(args.predicted),
+                read_pharaoh_alignment_file(args.sure),
+                possible,
+            ).to_dict()
+            payload = json.dumps(metrics, indent=2, sort_keys=True)
+            if args.output:
+                output_path = Path(args.output)
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(payload + "\n", encoding="utf-8")
+            else:
+                print(payload)
+            return
+
+        if not args.generated or not args.gold:
+            parser.error("--task dictionary requires --generated and --gold")
+
         k_values = [int(value.strip()) for value in args.k.split(",") if value.strip()]
         if not k_values:
             raise ValueError("--k must contain at least one integer")

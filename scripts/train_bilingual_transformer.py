@@ -76,6 +76,17 @@ python scripts/train_bilingual_transformer.py \\
     --pretrain-epochs 1 \\
     --max-train-samples 5000 \\
     --device cpu
+
+# Alignment fine-tuning with lexical supervision from a canonical lexicon TSV:
+python scripts/train_bilingual_transformer.py \\
+    --corpus-src "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.bho" \\
+    --corpus-tgt "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.hin" \\
+    --use-parallel-for-training \\
+    --pair bho-hin \\
+    --phase align \\
+    --alignment-lexicon "$BHAASHIK_LOWRES_DATA_ROOT/dictionaries/bho-hin/seed.tsv" \\
+    --alignment-lexical-loss-weight 0.1 \\
+    --device cuda
 """
 
 import argparse
@@ -230,6 +241,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "--freeze-nmt", action="store_true",
         help="Freeze NMT weights; only train the alignment layer parameters.",
     )
+    align_grp.add_argument(
+        "--alignment-lexicon", metavar="TSV",
+        help="Canonical seed lexicon TSV for lexical alignment supervision.",
+    )
+    align_grp.add_argument(
+        "--alignment-lexical-loss-weight", type=float, default=0.0, metavar="FLOAT",
+        help="Weight for lexical alignment supervision. Requires --alignment-lexicon.",
+    )
 
     # ------------------------------------------------------------------ #
     # Misc                                                                 #
@@ -346,6 +365,8 @@ def run_align(args, nmt_path: str, align_dir: str) -> str:
         seed=args.seed,
         max_train_samples=args.max_train_samples,
         freeze_nmt=args.freeze_nmt,
+        lexicon_path=args.alignment_lexicon,
+        lexical_loss_weight=args.alignment_lexical_loss_weight,
     )
     trainer = AlignmentTrainer(cfg)
     saved_path = trainer.train()

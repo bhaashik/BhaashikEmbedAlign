@@ -123,7 +123,7 @@ class TestCLIHelp:
             ),
             (
                 ["biembed-evaluate", "--help"],
-                ["--generated", "--gold", "--k", "Examples:"],
+                ["--generated", "--gold", "--task", "alignment", "Examples:"],
             ),
             (
                 ["biembed-clean-corpus", "--help"],
@@ -228,6 +228,32 @@ class TestImplementedCLIs:
         sys.argv = ["biembed-evaluate", "--generated", str(generated), "--gold", str(gold), "--k", "1"]
         evaluate_command()
         assert '"precision@1": 1.0' in capsys.readouterr().out
+
+    def test_evaluate_alignment_outputs_aer(self, tmp_path, capsys):
+        from bilingual_embeddings.evaluate_cli import evaluate_command
+
+        predicted = tmp_path / "pred.align"
+        sure = tmp_path / "sure.align"
+        possible = tmp_path / "possible.align"
+        predicted.write_text("0-0 1-1\n", encoding="utf-8")
+        sure.write_text("0-0\n", encoding="utf-8")
+        possible.write_text("0-0 1-1\n", encoding="utf-8")
+
+        sys.argv = [
+            "biembed-evaluate",
+            "--task",
+            "alignment",
+            "--predicted",
+            str(predicted),
+            "--sure",
+            str(sure),
+            "--possible",
+            str(possible),
+        ]
+        evaluate_command()
+        output = capsys.readouterr().out
+        assert '"aer": 0.0' in output
+        assert '"precision": 1.0' in output
 
     def test_indic_normalize_writes_output_and_stats(self, tmp_path, capsys):
         from bilingual_embeddings.indic_normalize_cli import indic_normalize_command

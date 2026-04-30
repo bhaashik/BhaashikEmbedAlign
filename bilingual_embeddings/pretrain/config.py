@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 
 PretrainObjective = Literal["mlm", "tlm", "mlm_tlm", "mlm_tlm_lexical"]
 LexicalLossType = Literal["cosine", "mse"]
+DistillationLossType = Literal["hidden_mse", "hidden_cosine", "logits_kl"]
 
 
 @dataclass
@@ -51,7 +52,7 @@ class PretrainConfig:
         objective: Continued-pretraining objective. ``mlm`` preserves the
             legacy DAPT behavior. ``tlm`` builds translation-language-modeling
             examples from parallel lines. ``mlm_tlm`` combines both streams.
-            ``mlm_tlm_lexical`` is reserved for the later lexical-loss phase.
+            ``mlm_tlm_lexical`` adds lexical anchor loss to mixed MLM/TLM.
         tlm_probability: Fraction of examples drawn from TLM when
             objective="mlm_tlm". Values are interpreted by deterministic
             dataset construction, not by random sampling.
@@ -59,6 +60,13 @@ class PretrainConfig:
         lexical_loss_weight: Weight for lexical anchor loss when the lexical
             objective is enabled.
         lexical_loss_type: Lexical anchor loss type.
+        teacher_model_name: Optional Hugging Face teacher model. Distillation
+            is disabled when this is unset or distillation_weight is zero.
+        distillation_weight: Weight for the teacher distillation loss.
+        distillation_layers: Student/teacher hidden-state layer indices to
+            compare. Empty means use the final hidden layer.
+        distillation_loss: Distillation loss type.
+        teacher_device: Optional device override for the teacher model.
     """
 
     # Model
@@ -80,6 +88,13 @@ class PretrainConfig:
     lexicon_path: Optional[str] = None
     lexical_loss_weight: float = 0.1
     lexical_loss_type: LexicalLossType = "cosine"
+
+    # Optional teacher distillation
+    teacher_model_name: Optional[str] = None
+    distillation_weight: float = 0.0
+    distillation_layers: List[int] = field(default_factory=list)
+    distillation_loss: DistillationLossType = "hidden_mse"
+    teacher_device: Optional[str] = None
 
     # Shared vocabulary
     shared_vocab: bool = False
@@ -112,6 +127,12 @@ class PretrainConfig:
             raise ValueError("lexical_loss_weight must be >= 0.")
         if self.lexical_loss_type not in {"cosine", "mse"}:
             raise ValueError(f"Unknown lexical_loss_type: {self.lexical_loss_type!r}")
+        if self.distillation_weight < 0.0:
+            raise ValueError("distillation_weight must be >= 0.")
+        if self.distillation_weight > 0.0 and not self.teacher_model_name:
+            raise ValueError("distillation_weight > 0 requires teacher_model_name.")
+        if self.distillation_loss not in {"hidden_mse", "hidden_cosine", "logits_kl"}:
+            raise ValueError(f"Unknown distillation_loss: {self.distillation_loss!r}")
 
         requires_parallel = self.objective in {"tlm", "mlm_tlm", "mlm_tlm_lexical"}
 

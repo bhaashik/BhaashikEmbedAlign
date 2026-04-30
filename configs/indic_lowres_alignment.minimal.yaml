@@ -1,0 +1,32 @@
+# Minimal CPU-smoke template for low-resource Indic alignment.
+
+profile: indic-lowres
+pair: bho-hin
+src_lang: bho
+tgt_lang: hin
+
+paths:
+  parallel_src: input/nllb-parallel/bho-hin/train.bho
+  parallel_tgt: input/nllb-parallel/bho-hin/train.hin
+  lexicon: output/lexicons/bho-hin.seed.tsv
+  output_root: models/biembed
+  reports_root: reports/biembed
+
+pretrain:
+  base_model: google/muril-base-cased
+  objective: mlm
+  epochs: 1
+  batch_size: 2
+  max_train_samples: 128
+  distillation_weight: 0.0
+
+alignment:
+  lambda_conc: 0.1
+  lexical_loss_weight: 0.1
+  freeze_nmt: true
+  epochs: 1
+  batch_size: 2
+  max_train_samples: 128
+
+evaluation:
+  task: alignment

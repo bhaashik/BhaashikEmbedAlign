@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bilingual-embeddings"
-version = "3.1.0"
+version = "4.0.0"
 description = "A comprehensive framework for creating bilingual word embeddings for less-resourced languages"
 readme = "README.md"
 license = "MIT"
@@ -71,6 +71,17 @@ word-align = [
     "transformers>=4.35.0,<5.0.0",
     "torch>=2.1.0,<3.0.0",
     "accelerate>=0.24.0",
+]
+
+# Low-resource Indic alignment pipeline: tokenizer adaptation, MLM/TLM,
+# teacher distillation, NMT fine-tuning, and alignment-layer training.
+indic-align = [
+    "transformers>=4.35.0,<5.0.0",
+    "torch>=2.1.0,<3.0.0",
+    "sentencepiece>=0.1.96,<1.0.0",
+    "accelerate>=0.24.0",
+    "huggingface_hub>=0.19.0",
+    "datasets>=3.0.0",
 ]
 
 # Advanced language identification
@@ -273,7 +284,11 @@ addopts = [
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "requires_model: marks tests that require downloading models",
+    "requires_torch: marks tests that require PyTorch",
+    "requires_transformers: marks tests that require Hugging Face transformers",
     "requires_gpu: marks tests that require GPU",
+    "requires_glotlid: marks tests that require a GlotLID checkout/model",
+    "requires_bhaashipyalign: marks tests that require sibling BhaashiPyAlign",
     "integration: marks tests as integration tests",
     "unit: marks tests as unit tests",
 ]

@@ -13,6 +13,7 @@ name: BilingualEmbeddings
 #   conda env create -f environment.yml          # ⏱ ~5–15 min on local SSD
 #   conda activate BilingualEmbeddings
 #   python setup_project.py --all                # ⏱ ~1–6 min
+#   pip install -e ".[indic-align]"              # optional v4 Indic alignment extra
 #
 # Estimated training times per epoch (mai-hin, ~550 K pairs, MuRIL-base):
 #   DAPT Phase 1  (batch 32, seq 128):   ~50–90 min/epoch
@@ -130,6 +131,9 @@ dependencies:
 
       # HuggingFace Datasets (used by setup_project.py + training scripts)
       - datasets>=3.0.0
+
+      # v4 low-resource Indic alignment uses the installed HF stack above for
+      # tokenizer adaptation, MLM/TLM, teacher distillation, and alignment fine-tuning.
 
       # Install the package itself in editable mode
       - -e .

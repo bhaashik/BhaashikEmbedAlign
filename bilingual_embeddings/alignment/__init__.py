@@ -11,6 +11,7 @@ from bilingual_embeddings.alignment.mapping import (
     NonLinearMapper
 )
 from bilingual_embeddings.alignment.concentration_loss import concentration_loss
+from bilingual_embeddings.alignment.supervision import lexical_alignment_loss
 
 try:
     from bilingual_embeddings.alignment.dedicated_layer import (
@@ -53,6 +54,7 @@ __all__ = [
     "OrthogonalMapper",
     "NonLinearMapper",
     "concentration_loss",
+    "lexical_alignment_loss",
     "AlignmentLayer",
     "TransformerWordAligner",
     "AlignmentTrainer",

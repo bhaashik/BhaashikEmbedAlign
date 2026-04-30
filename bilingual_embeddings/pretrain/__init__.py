@@ -18,6 +18,13 @@ from bilingual_embeddings.pretrain.lexical_trainer import (
     combine_mlm_and_lexical_loss,
     make_lexical_mlm_trainer_class,
 )
+from bilingual_embeddings.pretrain.distillation import (
+    combine_mlm_and_distillation_loss,
+    distillation_loss,
+    make_distillation_mlm_trainer_class,
+    select_distillation_layers,
+    teacher_forward_inputs,
+)
 
 __all__ = [
     "BilingualMLMTrainer",
@@ -27,9 +34,14 @@ __all__ = [
     "build_lexical_anchor_pairs",
     "build_tlm_examples",
     "build_tlm_texts",
+    "combine_mlm_and_distillation_loss",
     "combine_mlm_and_lexical_loss",
+    "distillation_loss",
     "lexical_anchor_loss",
+    "make_distillation_mlm_trainer_class",
     "make_lexical_mlm_trainer_class",
     "mix_mlm_tlm_texts",
     "read_parallel_lines",
+    "select_distillation_layers",
+    "teacher_forward_inputs",
 ]

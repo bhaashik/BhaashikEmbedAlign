@@ -62,10 +62,19 @@ Completed in the current extension branch:
 - MLM/TLM pretraining data helpers and objective selection.
 - Lexical anchor loss utilities.
 - `mlm_tlm_lexical` Trainer integration that adds weighted lexical-anchor loss to the mixed MLM/TLM objective.
+- Optional teacher distillation utilities and Trainer integration with hidden-state MSE, hidden-state cosine, and logits KL losses.
+- Alignment fine-tuning lexical supervision that encourages lexicon-linked target tokens to attend to matching source tokens.
+- End-to-end training script flags for alignment lexical supervision.
+- Alignment evaluation package with Pharaoh parsing, sure/possible AER, precision, recall, and F1.
+- `biembed-evaluate --task alignment` for JSON alignment metric reports.
+- Documentation, example configs, optional dependency metadata, environment notes, and v4 release notes.
 
 Current validation:
 
-- `pytest -q`: 265 passed, 24 skipped.
+- `pytest -q`: 286 passed, 24 skipped after evaluation phase.
+- Focused distillation/pretraining tests: 23 passed.
+- Focused alignment tests with lexical supervision: 35 passed.
+- Focused alignment evaluation and CLI tests: 48 passed.
 
 ## 4. Target Architecture
 

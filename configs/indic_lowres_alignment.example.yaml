@@ -1,0 +1,54 @@
+# Example low-resource Indic alignment configuration.
+# Paths assume shared data is managed outside this repository.
+
+profile: indic-lowres
+pair: bho-hin
+src_lang: bho
+tgt_lang: hin
+
+paths:
+  data_root: ${BHAASHIK_LOWRES_DATA_ROOT}
+  output_root: models/biembed
+  reports_root: reports/biembed
+  parallel_src: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/bho-hin/train.bho
+  parallel_tgt: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/bho-hin/train.hin
+  mono_src: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/bho/train.txt
+  mono_tgt: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/hin/train.txt
+  lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/bho-hin/seed.tsv
+  gold_sure: ${BHAASHIK_LOWRES_DATA_ROOT}/alignments/gold/bho-hin/sure.align
+  gold_possible: ${BHAASHIK_LOWRES_DATA_ROOT}/alignments/gold/bho-hin/possible.align
+
+normalization:
+  unicode_form: NFC
+  normalize_digits: true
+  normalize_punctuation: true
+  keep_empty: false
+
+pretrain:
+  base_model: google/muril-base-cased
+  objective: mlm_tlm
+  tlm_probability: 0.5
+  mlm_probability: 0.15
+  epochs: 3
+  batch_size: 32
+  learning_rate: 0.00002
+  teacher_model_name: null
+  distillation_weight: 0.0
+
+alignment:
+  lambda_conc: 0.1
+  lexical_loss_weight: 0.1
+  freeze_nmt: false
+  epochs: 3
+  batch_size: 8
+  learning_rate: 0.00002
+  extract_alignment_method: inter
+  softmax_threshold: 0.001
+
+evaluation:
+  task: alignment
+  metrics:
+    - aer
+    - precision
+    - recall
+    - f1

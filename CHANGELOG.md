@@ -1,5 +1,23 @@
 # Changelog
 
+## 4.0.0 - 2026-05-01
+
+### Added
+- Added optional teacher distillation for continued MLM/TLM pretraining with hidden-state MSE, hidden-state cosine, and logits KL losses.
+- Added lexical alignment supervision for dedicated alignment-layer fine-tuning from canonical lexicon TSV files.
+- Added alignment evaluation metrics with Pharaoh parsing, sure/possible AER, precision, recall, and F1.
+- Added `biembed-evaluate --task alignment` for JSON alignment reports.
+- Added low-resource Indic pipeline documentation and example configs for minimal and strong setups.
+- Added `indic-align` optional dependency extra for transformer-heavy Indic alignment workflows.
+
+### Changed
+- Extended `scripts/train_bilingual_transformer.py` with alignment lexical supervision flags.
+- Updated pytest markers for optional model, PyTorch, Transformers, GlotLID, GPU, and sibling BhaashiPyAlign tests.
+- Updated package version to `4.0.0` for the major low-resource Indic alignment extension.
+
+### Verified
+- `pytest -q`: 286 passed, 24 skipped.
+
 ## 3.1.0 - 2026-05-01
 
 ### Added

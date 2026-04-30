@@ -22,6 +22,8 @@ from bilingual_embeddings.alignment import (
     ADVERSARIAL_AVAILABLE,
     DEDICATED_ALIGNMENT_AVAILABLE,
 )
+from bilingual_embeddings.alignment.supervision import lexical_alignment_loss
+from bilingual_embeddings.pretrain.losses import LexicalAnchorPair
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -319,3 +321,67 @@ class TestDedicatedAlignmentExports:
             assert callable(concentration_loss)
         else:
             assert AlignmentLayer is None
+
+
+class TestLexicalAlignmentSupervision:
+    def test_lexical_alignment_loss_rewards_anchor_probability_mass(self):
+        torch = pytest.importorskip("torch")
+        alpha = torch.tensor(
+            [
+                [
+                    [0.8, 0.2, 0.0],
+                    [0.1, 0.7, 0.2],
+                ]
+            ],
+            dtype=torch.float32,
+        )
+        source_ids = torch.tensor([[10, 11, 0]])
+        target_ids = torch.tensor([[20, 21]])
+        pairs = [
+            LexicalAnchorPair(10, 20, 1.0, "घर", "house"),
+            LexicalAnchorPair(11, 21, 1.0, "किताब", "book"),
+        ]
+
+        loss = lexical_alignment_loss(
+            alpha,
+            source_ids,
+            target_ids,
+            pairs,
+            source_padding_mask=torch.tensor([[False, False, True]]),
+        )
+
+        expected = (-torch.log(torch.tensor(0.8)) - torch.log(torch.tensor(0.7))) / 2
+        assert float(loss) == pytest.approx(float(expected))
+
+    def test_lexical_alignment_loss_returns_zero_without_batch_matches(self):
+        torch = pytest.importorskip("torch")
+        alpha = torch.full((1, 1, 2), 0.5)
+        source_ids = torch.tensor([[10, 11]])
+        target_ids = torch.tensor([[99]])
+        pairs = [LexicalAnchorPair(10, 20, 1.0, "घर", "house")]
+
+        loss = lexical_alignment_loss(alpha, source_ids, target_ids, pairs)
+
+        assert float(loss) == pytest.approx(0.0)
+
+    def test_alignment_trainer_config_validates_lexical_supervision(self):
+        from bilingual_embeddings.alignment import AlignmentTrainerConfig
+
+        cfg = AlignmentTrainerConfig(
+            corpus_src="src.txt",
+            corpus_tgt="tgt.txt",
+            lexicon_path="lexicon.tsv",
+            lexical_loss_weight=0.25,
+        )
+        cfg.validate()
+
+    def test_alignment_trainer_config_rejects_weight_without_lexicon(self):
+        from bilingual_embeddings.alignment import AlignmentTrainerConfig
+
+        cfg = AlignmentTrainerConfig(
+            corpus_src="src.txt",
+            corpus_tgt="tgt.txt",
+            lexical_loss_weight=0.25,
+        )
+        with pytest.raises(ValueError, match="lexicon_path"):
+            cfg.validate()

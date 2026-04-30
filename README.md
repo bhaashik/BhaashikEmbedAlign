@@ -30,6 +30,7 @@ Shared heavy artifacts:
 - **Rich Visualization**: t-SNE, UMAP, PCA visualizations for embeddings and alignments
 - **Java Integration**: Bidirectional interoperability with Java projects via JPype
 - **Django Integration**: Ready-to-use REST API for web applications
+- **Low-Resource Indic Alignment**: ISO 639-3 language profiles, Indic normalization, seed lexicons, bilingual anchors, tokenizer extension, MLM/TLM pretraining, lexical alignment supervision, teacher distillation, and AER evaluation
 - **Extensible Architecture**: Plugin-based design for easy customization
 
 ### Primary Use Cases
@@ -55,6 +56,7 @@ pip install -e .
 pip install -e ".[langid]"        # Language identification (GlotLID-compatible HF/FastText, etc.)
 pip install -e ".[corpus-repair]" # Corpus repair (LaBSE, LASER, etc.)
 pip install -e ".[transformers]"  # Transformer models
+pip install -e ".[indic-align]"   # Low-resource Indic alignment pipeline
 pip install -e ".[django]"        # Django integration
 
 # Or install with all optional dependencies
@@ -105,8 +107,14 @@ BilingualEmbeddings/
 │   ├── data/                  # Data loaders and preprocessors
 │   ├── models/                # Embedding models (Word2Vec, FastText, Transformer)
 │   ├── alignment/             # Word alignment and cross-lingual mapping
+│   ├── anchors/               # Bilingual anchor mapping and mining
 │   ├── dictionary/            # Dictionary generation and evaluation
+│   ├── evaluation/            # Alignment metrics and reports
+│   ├── indic/                 # ISO 639-3 Indic profiles and normalization
 │   ├── langid/                # Language identification and corpus cleaning
+│   ├── lexicon/               # Seed lexicon construction and filtering
+│   ├── pretrain/              # MLM/TLM, lexical loss, teacher distillation
+│   ├── vocab/                 # Token selection and embedding transplant
 │   ├── corpus_repair/         # Parallel corpus repair and normalization
 │   ├── visualization/         # Visualization tools
 │   ├── interop/               # Java and Django integration
@@ -185,6 +193,54 @@ print(f"Precision@1: {metrics['precision@1']:.4f}")
 print(f"MRR: {metrics['mrr']:.4f}")
 ```
 
+### Low-Resource Indic Alignment
+
+BilingualEmbeddings v4 adds the foundation for Hindi-bridged low-resource Indic word alignment. Internally, language metadata uses ISO 639-3 codes such as `bho`, `mai`, `mag`, `awa`, `bra`, `mwr`, `npi`, and bridge `hin`; short aliases such as `hi` are accepted only at input boundaries.
+
+Minimal CPU-safe data preparation:
+
+```bash
+biembed indic-normalize --language bho --input bho.raw.txt --output bho.norm.txt
+biembed indic-normalize --language hin --input hin.raw.txt --output hin.norm.txt
+
+biembed lexicon extract \
+    --src bho.norm.txt --tgt hin.norm.txt \
+    --src-lang bho --tgt-lang hin \
+    --output bho-hin.seed.tsv
+
+biembed tokenizer select \
+    --language bho --corpus bho.norm.txt \
+    --existing-vocab base_vocab.txt \
+    --lexicon bho-hin.seed.tsv \
+    --output bho.added_tokens.jsonl
+```
+
+Alignment fine-tuning with lexical supervision:
+
+```bash
+python scripts/train_bilingual_transformer.py \
+    --corpus-src "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.bho" \
+    --corpus-tgt "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.hin" \
+    --use-parallel-for-training \
+    --pair bho-hin \
+    --phase align \
+    --alignment-lexicon "$BHAASHIK_LOWRES_DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
+    --alignment-lexical-loss-weight 0.1 \
+    --device cuda
+```
+
+Alignment evaluation:
+
+```bash
+biembed-evaluate --task alignment \
+    --predicted pred.align \
+    --sure gold.sure.align \
+    --possible gold.possible.align \
+    --output reports/bho-hin.alignment.json
+```
+
+See [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md) and the `configs/indic_lowres_alignment.*.yaml` files for complete minimal and strong pipeline templates.
+
 ## Integration
 
 ### Java Integration
@@ -246,9 +302,11 @@ See the [examples/](examples/) directory for complete working examples:
 - [ADVERSARIAL_ALIGNMENT_GUIDE.md](ADVERSARIAL_ALIGNMENT_GUIDE.md) - Unsupervised adversarial alignment guide
 - [LANGID_GUIDE.md](LANGID_GUIDE.md) - Language identification and corpus cleaning guide
 - [CORPUS_REPAIR_GUIDE.md](CORPUS_REPAIR_GUIDE.md) - Parallel corpus repair guide
+- [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md) - v4 low-resource Indic alignment guide
 - [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) - Detailed architecture documentation
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
 - [config.example.yaml](config.example.yaml) - Configuration template
+- [configs/indic_lowres_alignment.example.yaml](configs/indic_lowres_alignment.example.yaml) - Indic alignment config template
 
 ## Development
 
@@ -301,6 +359,7 @@ mypy biembed/ bilingual_embeddings/
 - fasttext-wheel + huggingface_hub for GlotLID-compatible models, lingua (advanced language identification)
 - sentence-transformers, laserembeddings (corpus repair and similarity matching)
 - transformers, torch (transformer models)
+- transformers, torch, sentencepiece, accelerate, datasets (`indic-align` pipeline)
 - nltk, spacy (advanced tokenization)
 - umap-learn (advanced visualization)
 - jpype1 (Java integration)

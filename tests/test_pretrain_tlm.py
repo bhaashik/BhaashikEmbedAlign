@@ -82,3 +82,25 @@ def test_pretrain_config_validates_lexical_loss_options():
         lexical_loss_type="mse",
     )
     cfg.validate()
+
+
+def test_pretrain_config_validates_teacher_distillation_options():
+    cfg = PretrainConfig(
+        src_corpus="src_mono.txt",
+        tgt_corpus="tgt_mono.txt",
+        teacher_model_name="bert-base-multilingual-cased",
+        distillation_weight=0.2,
+        distillation_layers=[-1],
+        distillation_loss="hidden_cosine",
+    )
+    cfg.validate()
+
+
+def test_pretrain_config_rejects_distillation_without_teacher():
+    cfg = PretrainConfig(
+        src_corpus="src_mono.txt",
+        tgt_corpus="tgt_mono.txt",
+        distillation_weight=0.2,
+    )
+    with pytest.raises(ValueError, match="teacher_model_name"):
+        cfg.validate()

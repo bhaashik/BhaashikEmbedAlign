@@ -1,0 +1,56 @@
+# Strong low-resource Indic alignment template.
+# Requires transformer/GPU resources and curated lexicon/anchor artifacts.
+
+profile: indic-lowres
+pair: mai-hin
+src_lang: mai
+tgt_lang: hin
+
+paths:
+  data_root: ${BHAASHIK_LOWRES_DATA_ROOT}
+  output_root: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed
+  reports_root: ${BHAASHIK_LOWRES_DATA_ROOT}/reports/biembed
+  parallel_src: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/mai-hin/train.mai
+  parallel_tgt: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/mai-hin/train.hin
+  mono_src: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/mai/train.txt
+  mono_tgt: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/hin/train.txt
+  lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/mai-hin/seed.tsv
+  mined_lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/mai-hin/mined.tsv
+  anchor_mapping: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/mai-hin/anchors/mapping.npz
+
+tokenizer:
+  mode: extend
+  max_added_tokens: 8000
+  min_token_frequency: 3
+  embedding_init_strategy: bilingual_anchor
+
+pretrain:
+  base_model: google/muril-base-cased
+  objective: mlm_tlm_lexical
+  tlm_probability: 0.5
+  mlm_probability: 0.15
+  lexicon_path: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/mai-hin/seed.tsv
+  lexical_loss_weight: 0.1
+  lexical_loss_type: cosine
+  teacher_model_name: bert-base-multilingual-cased
+  distillation_weight: 0.05
+  distillation_layers:
+    - -1
+  distillation_loss: hidden_mse
+  epochs: 3
+  batch_size: 16
+  learning_rate: 0.00002
+
+alignment:
+  lambda_conc: 0.1
+  lexical_loss_weight: 0.1
+  freeze_nmt: false
+  epochs: 3
+  batch_size: 8
+  learning_rate: 0.00002
+  extract_alignment_method: inter
+  softmax_threshold: 0.001
+
+evaluation:
+  task: alignment
+  ablation_name: tokenizer-anchors-distillation
