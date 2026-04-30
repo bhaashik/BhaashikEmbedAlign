@@ -11,8 +11,8 @@ Import surface hierarchy:
   bi_embed             — legacy compat alias
 """
 
+import subprocess
 import sys
-import types
 import pytest
 
 
@@ -133,40 +133,46 @@ class TestSubmoduleAccess:
 
 # ---------------------------------------------------------------------------
 # Lazy import: bare import must not load torch or transformers
+#
+# Uses a subprocess for genuine isolation — in-process delta checks are
+# unreliable because pytest itself may have already loaded heavy deps by the
+# time these tests run.
 # ---------------------------------------------------------------------------
+
+_HEAVY = {"torch", "transformers", "sentence_transformers"}
+
+_LAZY_CHECK = """\
+import sys
+{import_stmt}
+loaded = {{m.split('.')[0] for m in sys.modules}} & {heavy!r}
+if loaded:
+    print('HEAVY:', sorted(loaded))
+    sys.exit(1)
+print('ok')
+"""
+
+
+def _assert_lazy(import_stmt: str) -> None:
+    code = _LAZY_CHECK.format(import_stmt=import_stmt, heavy=_HEAVY)
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, (
+        f"{import_stmt!r} loaded heavy deps:\n{result.stdout.strip()}"
+    )
 
 
 class TestLazyImport:
     def test_bare_import_bhaashik_embeddings_no_torch(self):
-        # Remove cached modules to simulate a fresh import
-        mods_before = set(sys.modules)
-        import bhaashik.embeddings  # noqa: F401
-        heavy = {"torch", "transformers", "sentence_transformers"}
-        newly_loaded = set(sys.modules) - mods_before
-        loaded_heavy = heavy & {m.split(".")[0] for m in newly_loaded}
-        assert not loaded_heavy, (
-            f"Bare 'import bhaashik.embeddings' loaded heavy deps: {loaded_heavy}"
-        )
+        _assert_lazy("import bhaashik.embeddings")
 
     def test_bare_import_biembed_no_torch(self):
-        mods_before = set(sys.modules)
-        import biembed  # noqa: F401
-        heavy = {"torch", "transformers", "sentence_transformers"}
-        newly_loaded = set(sys.modules) - mods_before
-        loaded_heavy = heavy & {m.split(".")[0] for m in newly_loaded}
-        assert not loaded_heavy, (
-            f"Bare 'import biembed' loaded heavy deps: {loaded_heavy}"
-        )
+        _assert_lazy("import biembed")
 
     def test_bare_import_bilingual_embeddings_no_torch(self):
-        mods_before = set(sys.modules)
-        import bilingual_embeddings  # noqa: F401
-        heavy = {"torch", "transformers", "sentence_transformers"}
-        newly_loaded = set(sys.modules) - mods_before
-        loaded_heavy = heavy & {m.split(".")[0] for m in newly_loaded}
-        assert not loaded_heavy, (
-            f"Bare 'import bilingual_embeddings' loaded heavy deps: {loaded_heavy}"
-        )
+        _assert_lazy("import bilingual_embeddings")
 
 
 # ---------------------------------------------------------------------------
