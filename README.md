@@ -240,6 +240,7 @@ biembed-evaluate --task alignment \
 ```
 
 See [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md) and the `configs/indic_lowres_alignment.*.yaml` files for complete minimal and strong pipeline templates.
+Stage-by-stage and use-case notebooks are in [notebooks/indic_lowres_alignment](notebooks/indic_lowres_alignment), with desktop-GPU, Colab-GPU, and Kaggle-GPU versions plus a deterministic executable smoke-demo workflow.
 
 ## Integration
 

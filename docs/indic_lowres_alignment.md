@@ -40,6 +40,20 @@ configured output directory.
 
 ## Minimal Pipeline
 
+Interactive notebooks are available under `notebooks/indic_lowres_alignment/`.
+Each stage and use case has three variants:
+
+- `desktop_gpu.ipynb`: local CUDA workstation.
+- `colab_gpu.ipynb`: Google Colab or similar hosted GPU services.
+- `kaggle_gpu.ipynb`: Kaggle notebooks using `/kaggle/working` for session-local artifacts.
+
+Every notebook includes a lightweight `log_metric` helper. The default backend writes JSONL
+records under the run report directory; set `BHAASHIK_TRACKING_BACKEND=mlflow` or
+`BHAASHIK_TRACKING_BACKEND=wandb` to use those optional backends. The
+`usecases/executable_smoke_demo` notebooks create tiny synthetic corpora and Pharaoh
+alignment files so the normalization, evaluation, output-writing, and metric-tracking path
+can be exercised before external corpora are attached.
+
 Normalize text:
 
 ```bash
