@@ -13,7 +13,7 @@ This package provides tools for:
 - Integration with Java projects and Django web applications
 """
 
-__version__ = "4.1.0"
+__version__ = "4.2.0"
 __author__ = "Bhaashik Project"
 
 __all__ = ["Config", "EmbeddingPipeline"]

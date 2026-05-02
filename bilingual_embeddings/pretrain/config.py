@@ -46,6 +46,10 @@ class PretrainConfig:
         warmup_steps: Number of linear warm-up steps.
         fp16: Use 16-bit floating-point training (requires CUDA).
         save_steps: Checkpoint every N steps.
+        save_total_limit: Maximum number of checkpoints to keep. None keeps all.
+        resume_from_checkpoint: False/None starts fresh, True resumes from the
+            latest checkpoint in output_dir, and a string resumes from that
+            explicit checkpoint path.
         logging_steps: Log every N steps.
         dataloader_num_workers: Number of DataLoader worker processes.
         seed: Random seed for reproducibility.
@@ -113,6 +117,8 @@ class PretrainConfig:
     warmup_steps: int = 500
     fp16: bool = True
     save_steps: int = 1_000
+    save_total_limit: Optional[int] = 2
+    resume_from_checkpoint: bool | str | None = None
     logging_steps: int = 100
     dataloader_num_workers: int = 4
     seed: int = 42

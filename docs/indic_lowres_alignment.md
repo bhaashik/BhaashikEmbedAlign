@@ -92,6 +92,8 @@ python scripts/train_bilingual_transformer.py \
   --phase align \
   --alignment-lexicon "$BHAASHIK_LOWRES_DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
   --alignment-lexical-loss-weight 0.1 \
+  --align-save-steps 1000 \
+  --resume-from-checkpoint latest \
   --device cuda
 ```
 
@@ -146,6 +148,32 @@ Optional teacher distillation is enabled through `PretrainConfig` fields:
 - `distillation_layers`
 - `distillation_loss`
 - `teacher_device`
+
+## Checkpointing And Resume
+
+The long-running stages are resumable:
+
+- DAPT/pretraining saves Hugging Face checkpoints under `{output_root}/{pair}/pretrain/checkpoint-*`.
+- NMT fine-tuning saves Hugging Face checkpoints under `{output_root}/{pair}/nmt/checkpoint-*`.
+- Alignment training saves project checkpoints under `{output_root}/{pair}/aligned/checkpoint-step*` and `checkpoint-epoch*`.
+
+Use `--resume-from-checkpoint latest` to resume each phase from its latest checkpoint.
+When running a single phase, you may pass an explicit checkpoint directory instead:
+
+```bash
+python scripts/train_bilingual_transformer.py \
+  --corpus-src "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.bho" \
+  --corpus-tgt "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.hin" \
+  --use-parallel-for-training \
+  --pair bho-hin \
+  --phase align \
+  --resume-from-checkpoint "$BHAASHIK_LOWRES_DATA_ROOT/models/biembed/bho-hin/aligned/checkpoint-step4000" \
+  --device cuda
+```
+
+Checkpoint frequency is controlled by `--pretrain-save-steps`, `--nmt-save-steps`,
+`--align-save-steps`, and `--align-save-every-n-epochs`. Set
+`--save-total-limit 0` to keep all Hugging Face checkpoints for pretraining and NMT.
 
 ## Optional Dependencies
 

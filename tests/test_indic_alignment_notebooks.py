@@ -73,12 +73,16 @@ def test_pretrain_stage_contains_distillation_config():
     assert 'objective="mlm_tlm_lexical"' in src
     assert 'teacher_model_name="bert-base-multilingual-cased"' in src
     assert "distillation_weight=0.05" in src
+    assert "resume_from_checkpoint=True" in src
+    assert "save_steps=1000" in src
 
 
 def test_alignment_stage_contains_lexical_supervision_and_evaluation():
     src = _sources(gen.make_alignment_evaluation("colab_gpu"))
     assert "--alignment-lexicon" in src
     assert "--alignment-lexical-loss-weight 0.1" in src
+    assert "--resume-from-checkpoint latest" in src
+    assert "--align-save-steps 1000" in src
     assert "biembed-evaluate --task alignment" in src
 
 

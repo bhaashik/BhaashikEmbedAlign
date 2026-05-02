@@ -33,6 +33,7 @@ from bilingual_embeddings.alignment.dedicated_layer import AlignmentLayer
 from bilingual_embeddings.alignment.supervision import lexical_alignment_loss
 from bilingual_embeddings.lexicon.io import read_lexicon
 from bilingual_embeddings.pretrain.losses import build_lexical_anchor_pairs
+from bilingual_embeddings.utils.checkpointing import resolve_resume_checkpoint
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,11 @@ class AlignmentTrainerConfig:
         fp16: Use fp16 mixed precision.
         max_seq_length: Maximum sequence length for tokenization.
         save_every_n_epochs: Save checkpoint every N epochs.
+        save_steps: Save checkpoint every N optimizer steps. Set to 0 to
+            disable step checkpointing and rely on epoch checkpoints.
+        resume_from_checkpoint: False/None starts fresh, True resumes from the
+            latest checkpoint in output_dir, and a string resumes from that
+            explicit checkpoint path.
         logging_steps: Log every N optimizer steps.
         dataloader_num_workers: DataLoader worker count.
         seed: Random seed.
@@ -83,6 +89,8 @@ class AlignmentTrainerConfig:
     fp16: bool = True
     max_seq_length: int = 128
     save_every_n_epochs: int = 1
+    save_steps: int = 1_000
+    resume_from_checkpoint: bool | str | None = None
     logging_steps: int = 50
     dataloader_num_workers: int = 2
     seed: int = 42
@@ -172,6 +180,13 @@ class AlignmentTrainer:
         )
         logger.info("Training pairs: %d", len(dataset))
 
+        out_dir = Path(cfg.output_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        resume_checkpoint = resolve_resume_checkpoint(
+            cfg.resume_from_checkpoint,
+            out_dir,
+        )
+
         lexical_anchor_pairs = []
         if cfg.lexical_loss_weight > 0.0:
             logger.info("Loading lexical alignment supervision from: %s", cfg.lexicon_path)
@@ -189,8 +204,9 @@ class AlignmentTrainer:
         # ------------------------------------------------------------------ #
         # NMT model                                                            #
         # ------------------------------------------------------------------ #
-        logger.info("Loading NMT model from: %s", cfg.nmt_model_path)
-        nmt_model = EncoderDecoderModel.from_pretrained(cfg.nmt_model_path)
+        nmt_load_path = resume_checkpoint or cfg.nmt_model_path
+        logger.info("Loading NMT model from: %s", nmt_load_path)
+        nmt_model = EncoderDecoderModel.from_pretrained(nmt_load_path)
         nmt_model = nmt_model.to(device)
         nmt_model.train()
 
@@ -237,26 +253,48 @@ class AlignmentTrainer:
             scaler = torch.cuda.amp.GradScaler()
 
         # ------------------------------------------------------------------ #
-        # Output directory                                                     #
-        # ------------------------------------------------------------------ #
-        out_dir = Path(cfg.output_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
-
-        # ------------------------------------------------------------------ #
         # Training loop                                                        #
         # ------------------------------------------------------------------ #
         ce_loss_fn = nn.CrossEntropyLoss(ignore_index=-100)
         global_step = 0
+        start_epoch = 1
+        skip_batches = 0
         total_loss_acc = 0.0
         nmt_loss_acc = 0.0
         conc_loss_acc = 0.0
         lexical_loss_acc = 0.0
 
-        for epoch in range(1, cfg.num_train_epochs + 1):
+        if cfg.resume_from_checkpoint and not resume_checkpoint:
+            logger.warning("Resume requested but no checkpoint found in %s", out_dir)
+        if resume_checkpoint:
+            state = self._load_checkpoint(
+                Path(resume_checkpoint),
+                nmt_model,
+                align_layer,
+                optimizer,
+                scheduler,
+                scaler,
+                device,
+            )
+            global_step = int(state.get("global_step", 0))
+            start_epoch = int(state.get("epoch", 0)) + 1
+            if not state.get("epoch_complete", True):
+                start_epoch = int(state.get("epoch", 1))
+                skip_batches = int(state.get("batch_in_epoch", 0))
+            logger.info(
+                "Resuming alignment training from %s at epoch=%d global_step=%d",
+                resume_checkpoint,
+                start_epoch,
+                global_step,
+            )
+
+        for epoch in range(start_epoch, cfg.num_train_epochs + 1):
             logger.info("=== Epoch %d / %d ===", epoch, cfg.num_train_epochs)
             loop = tqdm(loader, desc=f"Epoch {epoch}", leave=False)
 
             for step, batch in enumerate(loop):
+                if epoch == start_epoch and step < skip_batches:
+                    continue
                 input_ids = batch["input_ids"].to(device)
                 attention_mask = batch["attention_mask"].to(device)
                 labels = batch["labels"].to(device)
@@ -357,6 +395,23 @@ class AlignmentTrainer:
                     optimizer.zero_grad()
                     global_step += 1
 
+                    if cfg.save_steps and global_step % cfg.save_steps == 0:
+                        self._save_checkpoint(
+                            out_dir / f"checkpoint-step{global_step}",
+                            nmt_model,
+                            align_layer,
+                            tokenizer,
+                            d_model,
+                            src_vocab_size,
+                            optimizer=optimizer,
+                            scheduler=scheduler,
+                            scaler=scaler,
+                            epoch=epoch,
+                            global_step=global_step,
+                            batch_in_epoch=step + 1,
+                            epoch_complete=False,
+                        )
+
                     if global_step % cfg.logging_steps == 0:
                         n = cfg.logging_steps * cfg.gradient_accumulation_steps
                         logger.info(
@@ -385,6 +440,13 @@ class AlignmentTrainer:
                     tokenizer,
                     d_model,
                     src_vocab_size,
+                    optimizer=optimizer,
+                    scheduler=scheduler,
+                    scaler=scaler,
+                    epoch=epoch,
+                    global_step=global_step,
+                    batch_in_epoch=len(loader),
+                    epoch_complete=True,
                 )
 
         # Final save
@@ -396,6 +458,13 @@ class AlignmentTrainer:
             tokenizer,
             d_model,
             src_vocab_size,
+            optimizer=optimizer,
+            scheduler=scheduler,
+            scaler=scaler,
+            epoch=cfg.num_train_epochs,
+            global_step=global_step,
+            batch_in_epoch=len(loader),
+            epoch_complete=True,
         )
         logger.info("Alignment training complete.  Model saved to: %s", final_dir)
         return str(final_dir)
@@ -412,6 +481,13 @@ class AlignmentTrainer:
         tokenizer,
         d_model: int,
         src_vocab_size: int,
+        optimizer=None,
+        scheduler=None,
+        scaler=None,
+        epoch: int = 0,
+        global_step: int = 0,
+        batch_in_epoch: int = 0,
+        epoch_complete: bool = True,
     ) -> None:
         save_dir.mkdir(parents=True, exist_ok=True)
         # Save NMT model
@@ -421,9 +497,57 @@ class AlignmentTrainer:
         layer_path = save_dir / "alignment_layer.pt"
         torch.save(align_layer.state_dict(), str(layer_path))
         # Save metadata for loading
-        meta = {"d_model": d_model, "src_vocab_size": src_vocab_size}
+        meta = {
+            "d_model": d_model,
+            "src_vocab_size": src_vocab_size,
+            "epoch": epoch,
+            "global_step": global_step,
+            "batch_in_epoch": batch_in_epoch,
+            "epoch_complete": epoch_complete,
+        }
         (save_dir / "alignment_layer.json").write_text(json.dumps(meta, indent=2))
+        training_state = {
+            "epoch": epoch,
+            "global_step": global_step,
+            "batch_in_epoch": batch_in_epoch,
+            "epoch_complete": epoch_complete,
+            "optimizer": optimizer.state_dict() if optimizer is not None else None,
+            "scheduler": scheduler.state_dict() if scheduler is not None else None,
+            "scaler": scaler.state_dict() if scaler is not None else None,
+        }
+        torch.save(training_state, str(save_dir / "trainer_state.pt"))
         logger.info("Checkpoint saved to %s", save_dir)
+
+    @staticmethod
+    def _load_checkpoint(
+        checkpoint_dir: Path,
+        nmt_model,
+        align_layer: AlignmentLayer,
+        optimizer,
+        scheduler,
+        scaler,
+        device,
+    ) -> dict:
+        layer_path = checkpoint_dir / "alignment_layer.pt"
+        if not layer_path.exists():
+            raise FileNotFoundError(f"Missing alignment layer checkpoint: {layer_path}")
+        align_layer.load_state_dict(torch.load(str(layer_path), map_location=device))
+
+        state_path = checkpoint_dir / "trainer_state.pt"
+        if not state_path.exists():
+            meta_path = checkpoint_dir / "alignment_layer.json"
+            if meta_path.exists():
+                return json.loads(meta_path.read_text(encoding="utf-8"))
+            return {}
+
+        state = torch.load(str(state_path), map_location=device)
+        if state.get("optimizer") is not None:
+            optimizer.load_state_dict(state["optimizer"])
+        if state.get("scheduler") is not None:
+            scheduler.load_state_dict(state["scheduler"])
+        if scaler is not None and state.get("scaler") is not None:
+            scaler.load_state_dict(state["scaler"])
+        return state
 
 
 # ---------------------------------------------------------------------------

@@ -22,6 +22,7 @@ from bilingual_embeddings.pretrain.lexical_trainer import make_lexical_mlm_train
 from bilingual_embeddings.pretrain.losses import build_lexical_anchor_pairs
 from bilingual_embeddings.pretrain.tlm_data import build_tlm_texts, mix_mlm_tlm_texts
 from bilingual_embeddings.lexicon.io import read_lexicon
+from bilingual_embeddings.utils.checkpointing import resolve_resume_checkpoint
 from bilingual_embeddings.vocab.shared_vocab import prepare_tokenizer
 
 logger = logging.getLogger(__name__)
@@ -244,7 +245,7 @@ class BilingualMLMTrainer:
             fp16=cfg.fp16,
             save_steps=cfg.save_steps,
             logging_steps=cfg.logging_steps,
-            save_total_limit=2,
+            save_total_limit=cfg.save_total_limit,
             dataloader_num_workers=cfg.dataloader_num_workers,
             seed=cfg.seed,
             report_to="none",
@@ -282,7 +283,15 @@ class BilingualMLMTrainer:
         trainer = trainer_class(**trainer_kwargs)
 
         logger.info("Starting continued MLM pre-training ...")
-        trainer.train()
+        resume_checkpoint = resolve_resume_checkpoint(
+            cfg.resume_from_checkpoint,
+            output_dir,
+        )
+        if cfg.resume_from_checkpoint and not resume_checkpoint:
+            logger.warning("Resume requested but no checkpoint found in %s", output_dir)
+        if resume_checkpoint:
+            logger.info("Resuming continued MLM pre-training from: %s", resume_checkpoint)
+        trainer.train(resume_from_checkpoint=resume_checkpoint)
 
         logger.info("Saving model to %s", output_dir)
         trainer.save_model(str(output_dir))

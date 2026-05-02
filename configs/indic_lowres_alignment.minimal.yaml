@@ -17,8 +17,16 @@ pretrain:
   objective: mlm
   epochs: 1
   batch_size: 2
+  save_steps: 50
+  resume_from_checkpoint: latest
+  save_total_limit: 2
   max_train_samples: 128
   distillation_weight: 0.0
+
+nmt:
+  save_steps: 50
+  resume_from_checkpoint: latest
+  save_total_limit: 2
 
 alignment:
   lambda_conc: 0.1
@@ -26,6 +34,9 @@ alignment:
   freeze_nmt: true
   epochs: 1
   batch_size: 2
+  save_steps: 50
+  save_every_n_epochs: 1
+  resume_from_checkpoint: latest
   max_train_samples: 128
 
 evaluation:

@@ -10,6 +10,8 @@ Large corpora, dictionaries, checkpoints, and reports should stay outside the re
 
 Each notebook includes lightweight experiment tracking. By default metrics are appended to JSONL under the run report directory. Set `BHAASHIK_TRACKING_BACKEND=mlflow` or `BHAASHIK_TRACKING_BACKEND=wandb` to use those optional backends after initializing them in the notebook session.
 
+Long-running stage notebooks include checkpoint controls. Pretraining and NMT use Hugging Face `checkpoint-*` directories; alignment uses `checkpoint-step*` and `checkpoint-epoch*` directories with optimizer, scheduler, scaler, and loop state. Use `--resume-from-checkpoint latest` to continue interrupted runs.
+
 ## Stages
 
 - `stages/01_setup`: environment validation, package import checks, CUDA checks, and external data layout creation.

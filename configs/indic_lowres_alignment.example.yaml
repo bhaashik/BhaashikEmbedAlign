@@ -32,8 +32,19 @@ pretrain:
   epochs: 3
   batch_size: 32
   learning_rate: 0.00002
+  save_steps: 1000
+  resume_from_checkpoint: latest
+  save_total_limit: 2
   teacher_model_name: null
   distillation_weight: 0.0
+
+nmt:
+  epochs: 5
+  batch_size: 16
+  learning_rate: 0.00005
+  save_steps: 1000
+  resume_from_checkpoint: latest
+  save_total_limit: 2
 
 alignment:
   lambda_conc: 0.1
@@ -42,6 +53,9 @@ alignment:
   epochs: 3
   batch_size: 8
   learning_rate: 0.00002
+  save_steps: 1000
+  save_every_n_epochs: 1
+  resume_from_checkpoint: latest
   extract_alignment_method: inter
   softmax_threshold: 0.001
 

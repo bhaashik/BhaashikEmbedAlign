@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.2.0 - 2026-05-02
+
+### Added
+- Added checkpoint discovery and resume helpers for long-running training stages.
+- Added explicit DAPT/pretraining and NMT resume support through Hugging Face `resume_from_checkpoint`.
+- Added alignment-stage checkpoints that preserve NMT weights, alignment layer weights, optimizer, scheduler, scaler, epoch, batch, and global-step state.
+- Added `--resume-from-checkpoint`, `--pretrain-save-steps`, `--nmt-save-steps`, `--align-save-steps`, `--align-save-every-n-epochs`, and `--save-total-limit` options to `scripts/train_bilingual_transformer.py`.
+
+### Changed
+- Updated Indic low-resource configs, docs, README examples, and notebooks to use checkpoint/resume options for long-running stages.
+- Updated package version to `4.2.0` for the checkpointing release.
+
+### Verified
+- `pytest -q`: 330 passed, 24 skipped.
+
 ## 4.1.0 - 2026-05-01
 
 ### Added

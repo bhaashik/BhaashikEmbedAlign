@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from bilingual_embeddings.utils.checkpointing import resolve_resume_checkpoint
+
 logger = logging.getLogger(__name__)
 
 
@@ -36,6 +38,10 @@ class NMTConfig:
         warmup_steps: Linear warm-up steps.
         fp16: Use fp16 mixed precision.
         save_steps: Checkpoint interval in steps.
+        save_total_limit: Maximum number of checkpoints to keep. None keeps all.
+        resume_from_checkpoint: False/None starts fresh, True resumes from the
+            latest checkpoint in output_dir, and a string resumes from that
+            explicit checkpoint path.
         logging_steps: Logging interval in steps.
         dataloader_num_workers: DataLoader worker processes.
         seed: Random seed.
@@ -60,6 +66,8 @@ class NMTConfig:
     warmup_steps: int = 500
     fp16: bool = True
     save_steps: int = 1_000
+    save_total_limit: Optional[int] = 2
+    resume_from_checkpoint: bool | str | None = None
     logging_steps: int = 100
     dataloader_num_workers: int = 4
     seed: int = 42
@@ -166,7 +174,7 @@ class NMTTrainer:
             fp16=cfg.fp16,
             save_steps=cfg.save_steps,
             logging_steps=cfg.logging_steps,
-            save_total_limit=2,
+            save_total_limit=cfg.save_total_limit,
             predict_with_generate=False,
             dataloader_num_workers=cfg.dataloader_num_workers,
             seed=cfg.seed,
@@ -181,7 +189,15 @@ class NMTTrainer:
         )
 
         logger.info("Starting NMT fine-tuning ...")
-        trainer.train()
+        resume_checkpoint = resolve_resume_checkpoint(
+            cfg.resume_from_checkpoint,
+            output_dir,
+        )
+        if cfg.resume_from_checkpoint and not resume_checkpoint:
+            logger.warning("Resume requested but no checkpoint found in %s", output_dir)
+        if resume_checkpoint:
+            logger.info("Resuming NMT fine-tuning from: %s", resume_checkpoint)
+        trainer.train(resume_from_checkpoint=resume_checkpoint)
 
         logger.info("Saving NMT model to %s", output_dir)
         trainer.save_model(str(output_dir))

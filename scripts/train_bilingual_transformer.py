@@ -87,6 +87,16 @@ python scripts/train_bilingual_transformer.py \\
     --alignment-lexicon "$BHAASHIK_LOWRES_DATA_ROOT/dictionaries/bho-hin/seed.tsv" \\
     --alignment-lexical-loss-weight 0.1 \\
     --device cuda
+
+# Resume all long-running phases from the latest checkpoint under output-root/pair:
+python scripts/train_bilingual_transformer.py \\
+    --corpus-src "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.bho" \\
+    --corpus-tgt "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.hin" \\
+    --use-parallel-for-training \\
+    --pair bho-hin \\
+    --phase all \\
+    --resume-from-checkpoint latest \\
+    --device cuda
 """
 
 import argparse
@@ -217,6 +227,10 @@ def _build_parser() -> argparse.ArgumentParser:
     dapt_grp.add_argument("--pretrain-batch-size", type=int, default=32, metavar="N")
     dapt_grp.add_argument("--pretrain-lr", type=float, default=2e-5, metavar="LR")
     dapt_grp.add_argument("--mlm-probability", type=float, default=0.15, metavar="P")
+    dapt_grp.add_argument(
+        "--pretrain-save-steps", type=int, default=1_000, metavar="N",
+        help="Save DAPT checkpoint every N optimizer steps. (default: 1000)",
+    )
 
     # ------------------------------------------------------------------ #
     # NMT hyperparameters                                                  #
@@ -225,6 +239,10 @@ def _build_parser() -> argparse.ArgumentParser:
     nmt_grp.add_argument("--nmt-epochs", type=int, default=5, metavar="N")
     nmt_grp.add_argument("--nmt-batch-size", type=int, default=16, metavar="N")
     nmt_grp.add_argument("--nmt-lr", type=float, default=5e-5, metavar="LR")
+    nmt_grp.add_argument(
+        "--nmt-save-steps", type=int, default=1_000, metavar="N",
+        help="Save NMT checkpoint every N optimizer steps. (default: 1000)",
+    )
 
     # ------------------------------------------------------------------ #
     # Alignment layer hyperparameters                                      #
@@ -249,6 +267,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "--alignment-lexical-loss-weight", type=float, default=0.0, metavar="FLOAT",
         help="Weight for lexical alignment supervision. Requires --alignment-lexicon.",
     )
+    align_grp.add_argument(
+        "--align-save-steps", type=int, default=1_000, metavar="N",
+        help="Save alignment checkpoint every N optimizer steps. Use 0 to disable step checkpoints. (default: 1000)",
+    )
+    align_grp.add_argument(
+        "--align-save-every-n-epochs", type=int, default=1, metavar="N",
+        help="Save alignment checkpoint every N epochs. (default: 1)",
+    )
 
     # ------------------------------------------------------------------ #
     # Misc                                                                 #
@@ -260,6 +286,25 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-fp16", action="store_true",
                    help="Disable fp16 (required on CPU or Pascal GPU without bf16 support).")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument(
+        "--resume-from-checkpoint",
+        nargs="?",
+        const="latest",
+        default=None,
+        metavar="PATH|latest",
+        help=(
+            "Resume long-running phases from checkpoints. Use without a value or "
+            "with 'latest' to use each phase's latest checkpoint; pass an explicit "
+            "checkpoint path when running a single phase."
+        ),
+    )
+    p.add_argument(
+        "--save-total-limit",
+        type=int,
+        default=2,
+        metavar="N",
+        help="Maximum Hugging Face checkpoints to keep for pretrain/NMT. Use 0 to keep all. (default: 2)",
+    )
 
     return p
 
@@ -274,6 +319,8 @@ def run_pretrain(args, pretrain_dir: str) -> str:
     from bilingual_embeddings.pretrain.mlm_trainer import BilingualMLMTrainer
 
     fp16 = not args.no_fp16 and (args.device != "cpu")
+    save_total_limit = None if args.save_total_limit == 0 else args.save_total_limit
+    resume_from_checkpoint = _phase_resume(args, pretrain_dir)
 
     if args.use_parallel_for_training:
         cfg = PretrainConfig(
@@ -290,6 +337,9 @@ def run_pretrain(args, pretrain_dir: str) -> str:
             per_device_train_batch_size=args.pretrain_batch_size,
             learning_rate=args.pretrain_lr,
             fp16=fp16,
+            save_steps=args.pretrain_save_steps,
+            save_total_limit=save_total_limit,
+            resume_from_checkpoint=resume_from_checkpoint,
             seed=args.seed,
         )
     else:
@@ -307,6 +357,9 @@ def run_pretrain(args, pretrain_dir: str) -> str:
             per_device_train_batch_size=args.pretrain_batch_size,
             learning_rate=args.pretrain_lr,
             fp16=fp16,
+            save_steps=args.pretrain_save_steps,
+            save_total_limit=save_total_limit,
+            resume_from_checkpoint=resume_from_checkpoint,
             seed=args.seed,
         )
 
@@ -320,6 +373,8 @@ def run_nmt(args, encoder_path: str, nmt_dir: str) -> str:
     from bilingual_embeddings.nmt.trainer import NMTConfig, NMTTrainer
 
     fp16 = not args.no_fp16 and (args.device != "cpu")
+    save_total_limit = None if args.save_total_limit == 0 else args.save_total_limit
+    resume_from_checkpoint = _phase_resume(args, nmt_dir)
 
     src_file = args.corpus_src if args.use_parallel_for_training else args.parallel_src
     tgt_file = args.corpus_tgt if args.use_parallel_for_training else args.parallel_tgt
@@ -333,6 +388,9 @@ def run_nmt(args, encoder_path: str, nmt_dir: str) -> str:
         per_device_train_batch_size=args.nmt_batch_size,
         learning_rate=args.nmt_lr,
         fp16=fp16,
+        save_steps=args.nmt_save_steps,
+        save_total_limit=save_total_limit,
+        resume_from_checkpoint=resume_from_checkpoint,
         seed=args.seed,
     )
     trainer = NMTTrainer(cfg, src_lang=args.src_lang, tgt_lang=args.tgt_lang)
@@ -348,6 +406,7 @@ def run_align(args, nmt_path: str, align_dir: str) -> str:
     )
 
     fp16 = not args.no_fp16 and (args.device != "cpu")
+    resume_from_checkpoint = _phase_resume(args, align_dir)
 
     src_file = args.corpus_src if args.use_parallel_for_training else args.parallel_src
     tgt_file = args.corpus_tgt if args.use_parallel_for_training else args.parallel_tgt
@@ -367,6 +426,9 @@ def run_align(args, nmt_path: str, align_dir: str) -> str:
         freeze_nmt=args.freeze_nmt,
         lexicon_path=args.alignment_lexicon,
         lexical_loss_weight=args.alignment_lexical_loss_weight,
+        save_steps=args.align_save_steps,
+        save_every_n_epochs=args.align_save_every_n_epochs,
+        resume_from_checkpoint=resume_from_checkpoint,
     )
     trainer = AlignmentTrainer(cfg)
     saved_path = trainer.train()
@@ -400,6 +462,17 @@ def _require_corpus(args) -> None:
                     "Error: NMT/align phases require --parallel-src and --parallel-tgt "
                     "(or use --use-parallel-for-training)."
                 )
+
+
+def _phase_resume(args, phase_output_dir: str) -> bool | str | None:
+    """Map CLI resume option to a trainer resume value for one phase."""
+    del phase_output_dir
+    value = args.resume_from_checkpoint
+    if not value:
+        return None
+    if value == "latest":
+        return True
+    return value
 
 
 # ---------------------------------------------------------------------------

@@ -115,6 +115,9 @@ Environment notes:
 - Device target: `{env['device']}`
 - Batch hint: `{env['batch']}`
 - {env['notes']}
+
+Long-running training cells write checkpoints under `DATA_ROOT/models/biembed/{{PAIR}}`.
+Use `--resume-from-checkpoint latest` to continue interrupted runs.
 """
         ),
         code(env["install"]),
@@ -381,6 +384,9 @@ cfg = PretrainConfig(
     distillation_loss="hidden_mse",
     per_device_train_batch_size=BATCH_SIZE,
     num_train_epochs=1,
+    save_steps=1000,
+    save_total_limit=2,
+    resume_from_checkpoint=True,
     fp16=(DEVICE == "cuda"),
 )
 cfg.validate()
@@ -410,6 +416,10 @@ def make_alignment_evaluation(setting: str) -> list[dict]:
   --alignment-lexicon "$DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
   --alignment-lexical-loss-weight 0.1 \
   --align-batch-size {batch} \
+  --pretrain-save-steps 1000 \
+  --nmt-save-steps 1000 \
+  --align-save-steps 1000 \
+  --resume-from-checkpoint latest \
   --max-train-samples 1000 \
   --device {device}
 """.format(batch=ENVIRONMENT[setting]["batch"], device=ENVIRONMENT[setting]["device"])
@@ -456,7 +466,10 @@ def make_minimal_usecase(setting: str) -> list[dict]:
   --use-parallel-for-training --freeze-nmt \
   --alignment-lexicon "$DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
   --alignment-lexical-loss-weight 0.1 \
-  --align-batch-size {batch} --device {device}
+  --align-batch-size {batch} \
+  --align-save-steps 1000 \
+  --resume-from-checkpoint latest \
+  --device {device}
 """.format(batch=ENVIRONMENT[setting]["batch"], device=ENVIRONMENT[setting]["device"])
         ),
     ]

@@ -226,6 +226,8 @@ python scripts/train_bilingual_transformer.py \
     --phase align \
     --alignment-lexicon "$BHAASHIK_LOWRES_DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
     --alignment-lexical-loss-weight 0.1 \
+    --align-save-steps 1000 \
+    --resume-from-checkpoint latest \
     --device cuda
 ```
 
@@ -241,6 +243,7 @@ biembed-evaluate --task alignment \
 
 See [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md) and the `configs/indic_lowres_alignment.*.yaml` files for complete minimal and strong pipeline templates.
 Stage-by-stage and use-case notebooks are in [notebooks/indic_lowres_alignment](notebooks/indic_lowres_alignment), with desktop-GPU, Colab-GPU, and Kaggle-GPU versions plus a deterministic executable smoke-demo workflow.
+Long-running pretraining, NMT, and alignment stages support checkpoints through `--pretrain-save-steps`, `--nmt-save-steps`, `--align-save-steps`, and `--resume-from-checkpoint latest`.
 
 ## Integration
 
