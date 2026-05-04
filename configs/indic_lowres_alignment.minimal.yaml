@@ -1,7 +1,11 @@
 # Minimal CPU-smoke template for low-resource Indic alignment.
+# Usage:
+#   python scripts/train_bilingual_transformer.py --config configs/indic_lowres_alignment.minimal.yaml --device cpu
 
 profile: indic-lowres
 pair: bho-hin
+phase: align
+use_parallel_for_training: true
 src_lang: bho
 tgt_lang: hin
 

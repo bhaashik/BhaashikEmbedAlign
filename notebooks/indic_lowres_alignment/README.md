@@ -1,12 +1,18 @@
 # Indic Low-Resource Alignment Notebooks
 
-These notebooks cover the v4 low-resource Indic alignment workflow. Each stage and use case has three variants:
+These notebooks cover the v5 low-resource Indic alignment workflow. Each stage and use case has three variants:
 
 - `desktop_gpu.ipynb`: for a local CUDA workstation, assuming the project is already checked out and the `BilingualEmbeddings` Conda environment is active.
 - `colab_gpu.ipynb`: for Google Colab or a similar hosted GPU notebook service, including clone and editable-install setup cells.
 - `kaggle_gpu.ipynb`: for Kaggle notebooks, using `/kaggle/working` for session-local artifacts.
 
 Large corpora, dictionaries, checkpoints, and reports should stay outside the repository. Desktop notebooks default to `BHAASHIK_LOWRES_DATA_ROOT` or `/data/nlp_resources`; Colab notebooks use `/content/bhaashik_lowres`; Kaggle notebooks use `/kaggle/working/bhaashik_lowres`.
+
+Notebook command cells prefer Python script/module CLIs, for example
+`python scripts/train_bilingual_transformer.py` and
+`python -m bilingual_embeddings.lexicon_cli`. Installed executables such as
+`biembed-lexicon` remain supported aliases, but script/module invocation is more
+reliable in editable checkouts and hosted notebook sessions.
 
 Each notebook includes lightweight experiment tracking. By default metrics are appended to JSONL under the run report directory. Set `BHAASHIK_TRACKING_BACKEND=mlflow` or `BHAASHIK_TRACKING_BACKEND=wandb` to use those optional backends after initializing them in the notebook session.
 

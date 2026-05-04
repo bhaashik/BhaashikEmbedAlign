@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bilingual-embeddings"
-version = "4.2.0"
+version = "5.0.0"
 description = "A comprehensive framework for creating bilingual word embeddings for less-resourced languages"
 readme = "README.md"
 license = "MIT"
@@ -128,8 +128,8 @@ django = [
 
 # Development tools
 dev = [
-    "pytest>=7.0.0,<8.0.0",
-    "pytest-cov>=3.0.0,<5.0.0",
+    "pytest>=7.0.0,<10.0.0",
+    "pytest-cov>=3.0.0,<8.0.0",
     "pytest-xdist>=2.5.0,<4.0.0",
     "coverage>=6.3.0,<8.0.0",
     "black>=22.0.0,<25.0.0",

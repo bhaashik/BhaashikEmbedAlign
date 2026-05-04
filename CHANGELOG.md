@@ -1,5 +1,30 @@
 # Changelog
 
+## 5.0.0 - 2026-05-04
+
+### Added
+- Added lexicon rescoring with `biembed-lexicon score`.
+- Added lexicon precision/coverage/MRR evaluation, tokenization fertility/UNK evaluation, and Markdown/JSON report helpers.
+- Added `biembed-evaluate --task lexicon`, `--task tokenization`, and `--task ablation-report`.
+- Added deterministic anchor-vector training fallback with `biembed-anchors train-fasttext` and anchor JSONL export with `biembed-anchors export-loss-data`.
+- Added config-file support to `scripts/train_bilingual_transformer.py` for Indic profiles, tokenizer mode, MLM/TLM objective selection, teacher distillation, anchor artifacts, lexical supervision, ablation labels, checkpointing, phase selection, and parallel-corpus training mode.
+
+### Changed
+- Updated CLI help coverage and workflow tests for the remaining extension-plan commands.
+- Updated notebook and documentation workflow surfaces to include lexicon scoring, anchor loss-data export, tokenization/lexicon evaluation, and config-driven training.
+- Updated docs and notebooks to prefer Python script/module CLIs over installed executables for future Bhaashik workflows.
+- Updated package version to `5.0.0` for the completed repository-local extension release.
+
+### Remaining
+- Full external validation still requires representative corpora, gold alignments, and GPU model checkpoints outside this repository.
+- IndicBERTv2 checkpoint IDs remain intentionally not hard-coded until the exact Hugging Face model IDs are verified.
+- `BhaashiPyAlign` and GlotLID remain external/sibling dependencies and are not vendored into this repository.
+
+### Verified
+- `pytest -q`: 340 passed, 24 skipped.
+- `python -m build`: built `bilingual_embeddings-5.0.0.tar.gz` and `bilingual_embeddings-5.0.0-py3-none-any.whl`.
+- `python -m twine check dist/*`: passed.
+
 ## 4.2.0 - 2026-05-02
 
 ### Added

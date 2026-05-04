@@ -84,3 +84,67 @@ def test_train_script_help_exposes_checkpointing_options(capsys):
     assert "--pretrain-save-steps" in help_text
     assert "--nmt-save-steps" in help_text
     assert "--align-save-steps" in help_text
+    assert "--config" in help_text
+    assert "--profile" in help_text
+    assert "--tokenizer-mode" in help_text
+    assert "--pretrain-objective" in help_text
+    assert "--teacher-model" in help_text
+    assert "--distillation-weight" in help_text
+    assert "--ablation-name" in help_text
+
+
+def test_train_script_config_loading_maps_extension_fields(tmp_path):
+    import scripts.train_bilingual_transformer as train_script
+
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        """
+profile: indic-lowres
+pair: bho-hin
+phase: align
+src_lang: bho
+tgt_lang: hin
+use_parallel_for_training: true
+paths:
+  parallel_src: train.bho
+  parallel_tgt: train.hin
+  output_root: models/biembed
+  lexicon: seed.tsv
+pretrain:
+  base_model: google/muril-base-cased
+  objective: mlm_tlm_lexical
+  teacher_model_name: bert-base-multilingual-cased
+  distillation_weight: 0.05
+  save_steps: 123
+  save_total_limit: 7
+  max_train_samples: 99
+alignment:
+  lexical_loss_weight: 0.2
+  save_steps: 456
+evaluation:
+  ablation_name: strong
+tokenizer:
+  mode: shared
+""",
+        encoding="utf-8",
+    )
+
+    parser = train_script._build_parser()
+    args = parser.parse_args(["--config", str(config)])
+    args = train_script._apply_config_defaults(parser, args)
+
+    assert args.profile == "indic-lowres"
+    assert args.pair == "bho-hin"
+    assert args.phase == "align"
+    assert args.use_parallel_for_training is True
+    assert args.parallel_src == "train.bho"
+    assert args.pretrain_objective == "mlm_tlm_lexical"
+    assert args.teacher_model == "bert-base-multilingual-cased"
+    assert args.distillation_weight == 0.05
+    assert args.pretrain_save_steps == 123
+    assert args.save_total_limit == 7
+    assert args.max_train_samples == 99
+    assert args.align_save_steps == 456
+    assert args.alignment_lexicon == "seed.tsv"
+    assert args.ablation_name == "strong"
+    assert args.shared_vocab is True

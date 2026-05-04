@@ -1,8 +1,12 @@
 # Strong low-resource Indic alignment template.
 # Requires transformer/GPU resources and curated lexicon/anchor artifacts.
+# Usage:
+#   python scripts/train_bilingual_transformer.py --config configs/indic_lowres_alignment.strong.yaml --phase all --device cuda
 
 profile: indic-lowres
 pair: mai-hin
+phase: all
+use_parallel_for_training: false
 src_lang: mai
 tgt_lang: hin
 
@@ -17,9 +21,12 @@ paths:
   lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/mai-hin/seed.tsv
   mined_lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/mai-hin/mined.tsv
   anchor_mapping: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/mai-hin/anchors/mapping.npz
+  anchor_embeddings_dir: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/mai-hin/anchors
+  anchor_loss_data: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/mai-hin/anchors/loss_data.jsonl
 
 tokenizer:
   mode: extend
+  candidates: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/mai-hin/tokenizer/mai.added_tokens.jsonl
   max_added_tokens: 8000
   min_token_frequency: 3
   embedding_init_strategy: bilingual_anchor

@@ -1,4 +1,4 @@
-"""CLI for seed lexicon extraction, merging, filtering, and stats."""
+"""CLI for seed lexicon extraction, merging, scoring, filtering, and stats."""
 
 from __future__ import annotations
 
@@ -9,20 +9,23 @@ import sys
 from bilingual_embeddings.lexicon.extract import ExtractionConfig, extract_from_parallel_files
 from bilingual_embeddings.lexicon.io import read_lexicon, write_lexicon
 from bilingual_embeddings.lexicon.merge import filter_lexicon, merge_lexicons
+from bilingual_embeddings.lexicon.score import score_lexicon_entries
 from bilingual_embeddings.lexicon.stats import lexicon_stats
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="biembed-lexicon",
+        prog="python -m bilingual_embeddings.lexicon_cli",
         description="Build and manage ISO 639-3 seed lexicons for low-resource alignment.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
-  biembed-lexicon extract --source bho.txt --target hin.txt \\
+  python -m bilingual_embeddings.lexicon_cli extract --source bho.txt --target hin.txt \\
       --source-lang bho --target-lang hin --output bho-hin.lexicon.tsv
-  biembed-lexicon merge --input mined.tsv dictionary.tsv --output merged.tsv
-  biembed-lexicon filter --input merged.tsv --output strong.tsv --min-score 0.4
-  biembed lexicon stats --input bho-hin.lexicon.tsv
+  python -m bilingual_embeddings.lexicon_cli merge --input mined.tsv dictionary.tsv --output merged.tsv
+  python -m bilingual_embeddings.lexicon_cli score --input merged.tsv --output scored.tsv --edit-weight 0.3
+  python -m bilingual_embeddings.lexicon_cli filter --input merged.tsv --output strong.tsv --min-score 0.4
+  python -m bilingual_embeddings.lexicon_cli stats --input bho-hin.lexicon.tsv
+  biembed-lexicon score --input merged.tsv --output scored.tsv
 """,
     )
     sub = parser.add_subparsers(dest="command", required=True)
@@ -63,6 +66,27 @@ def _build_parser() -> argparse.ArgumentParser:
     filt.add_argument("--min-score", type=float, default=0.0, help="Minimum pair score. (default: 0)")
     filt.add_argument("--max-pairs", type=int, help="Keep only top N entries.")
 
+    score = sub.add_parser("score", help="Rescore a canonical TSV lexicon.")
+    score.add_argument("--input", required=True, help="Input TSV lexicon.")
+    score.add_argument("--output", required=True, help="Scored output TSV lexicon.")
+    score.add_argument(
+        "--frequency-weight",
+        type=float,
+        default=0.5,
+        help="Weight for the existing score/frequency component. (default: 0.5)",
+    )
+    score.add_argument(
+        "--edit-weight",
+        type=float,
+        default=0.5,
+        help="Weight for character edit similarity. (default: 0.5)",
+    )
+    score.add_argument(
+        "--source-name",
+        default="scored",
+        help="Provenance label stored in the lexicon. (default: scored)",
+    )
+
     stats = sub.add_parser("stats", help="Print compact lexicon statistics as JSON.")
     stats.add_argument("--input", required=True, help="Input TSV lexicon.")
     return parser
@@ -95,6 +119,17 @@ def lexicon_command() -> None:
             entries = read_lexicon(args.input)
             write_lexicon(
                 filter_lexicon(entries, min_score=args.min_score, max_pairs=args.max_pairs),
+                args.output,
+            )
+        elif args.command == "score":
+            entries = read_lexicon(args.input)
+            write_lexicon(
+                score_lexicon_entries(
+                    entries,
+                    frequency_weight=args.frequency_weight,
+                    edit_weight=args.edit_weight,
+                    source_name=args.source_name,
+                ),
                 args.output,
             )
         elif args.command == "stats":

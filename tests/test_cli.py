@@ -135,11 +135,11 @@ class TestCLIHelp:
             ),
             (
                 ["biembed-lexicon", "--help"],
-                ["extract", "merge", "filter", "stats", "Examples:"],
+                ["extract", "merge", "score", "filter", "stats", "Examples:"],
             ),
             (
                 ["biembed-anchors", "--help"],
-                ["map", "mine", "--source-vectors", "Examples:"],
+                ["train-fasttext", "map", "mine", "export-loss-data", "Examples:"],
             ),
             (
                 ["biembed-tokenizer", "--help"],
@@ -255,6 +255,36 @@ class TestImplementedCLIs:
         assert '"aer": 0.0' in output
         assert '"precision": 1.0' in output
 
+    def test_evaluate_lexicon_task_outputs_precision(self, tmp_path, capsys):
+        from bilingual_embeddings.evaluate_cli import evaluate_command
+
+        predicted = tmp_path / "pred.tsv"
+        gold = tmp_path / "gold.tsv"
+        predicted.write_text(
+            "src_word\ttgt_word\tscore\tsrc_lang\ttgt_lang\tsource\tmetadata\n"
+            "घर\thouse\t1.0\thin\teng\ttest\t\n",
+            encoding="utf-8",
+        )
+        gold.write_text(
+            "src_word\ttgt_word\tscore\tsrc_lang\ttgt_lang\tsource\tmetadata\n"
+            "घर\thouse\t1.0\thin\teng\tgold\t\n",
+            encoding="utf-8",
+        )
+
+        sys.argv = [
+            "biembed-evaluate",
+            "--task",
+            "lexicon",
+            "--predicted-lexicon",
+            str(predicted),
+            "--gold-lexicon",
+            str(gold),
+            "--k",
+            "1",
+        ]
+        evaluate_command()
+        assert '"precision@1": 1.0' in capsys.readouterr().out
+
     def test_indic_normalize_writes_output_and_stats(self, tmp_path, capsys):
         from bilingual_embeddings.indic_normalize_cli import indic_normalize_command
 
@@ -306,6 +336,23 @@ class TestImplementedCLIs:
         text = out.read_text(encoding="utf-8")
         assert text.startswith("src_word\ttgt_word\tscore")
         assert "\tbho\thin\t" in text
+
+    def test_lexicon_score_writes_rescored_entries(self, tmp_path):
+        from bilingual_embeddings.lexicon_cli import lexicon_command
+
+        inp = tmp_path / "lexicon.tsv"
+        out = tmp_path / "scored.tsv"
+        inp.write_text(
+            "src_word\ttgt_word\tscore\tsrc_lang\ttgt_lang\tsource\tmetadata\n"
+            "घर\tघर\t0.5\thin\thin\tparallel\t\n",
+            encoding="utf-8",
+        )
+
+        sys.argv = ["biembed-lexicon", "score", "--input", str(inp), "--output", str(out)]
+        lexicon_command()
+        text = out.read_text(encoding="utf-8")
+        assert "edit_similarity" in text
+        assert "0.75000000" in text
 
     def test_anchors_map_and_mine_write_files(self, tmp_path):
         from bilingual_embeddings.anchors_cli import anchors_command
@@ -362,6 +409,44 @@ class TestImplementedCLIs:
         anchors_command()
         text = anchors.read_text(encoding="utf-8")
         assert "घर\thouse" in text
+
+    def test_anchors_train_fasttext_and_export_loss_data(self, tmp_path):
+        from bilingual_embeddings.anchors_cli import anchors_command
+
+        corpus = tmp_path / "corpus.txt"
+        vectors = tmp_path / "vectors.txt"
+        anchors = tmp_path / "anchors.tsv"
+        loss_data = tmp_path / "anchors.jsonl"
+        corpus.write_text("घर किताब घर\n", encoding="utf-8")
+
+        sys.argv = [
+            "biembed-anchors",
+            "train-fasttext",
+            "--corpus",
+            str(corpus),
+            "--output",
+            str(vectors),
+            "--dim",
+            "4",
+        ]
+        anchors_command()
+        assert vectors.exists()
+
+        anchors.write_text(
+            "src_word\ttgt_word\tscore\tsrc_lang\ttgt_lang\tsource\tmetadata\n"
+            "घर\thouse\t1.0\thin\teng\tanchors\t\n",
+            encoding="utf-8",
+        )
+        sys.argv = [
+            "biembed-anchors",
+            "export-loss-data",
+            "--anchors",
+            str(anchors),
+            "--output",
+            str(loss_data),
+        ]
+        anchors_command()
+        assert '"src_word": "घर"' in loss_data.read_text(encoding="utf-8")
 
     def test_tokenizer_select_writes_jsonl(self, tmp_path, capsys):
         from bilingual_embeddings.tokenizer_cli import tokenizer_command

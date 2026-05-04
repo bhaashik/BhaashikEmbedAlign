@@ -66,15 +66,19 @@ Completed in the current extension branch:
 - Alignment fine-tuning lexical supervision that encourages lexicon-linked target tokens to attend to matching source tokens.
 - End-to-end training script flags for alignment lexical supervision.
 - Alignment evaluation package with Pharaoh parsing, sure/possible AER, precision, recall, and F1.
-- `biembed-evaluate --task alignment` for JSON alignment metric reports.
-- Documentation, example configs, optional dependency metadata, environment notes, and v4 release notes.
+- Lexicon precision/coverage/MRR evaluation, tokenization fertility/UNK evaluation, and Markdown ablation report helpers.
+- `biembed-evaluate --task alignment`, `lexicon`, `tokenization`, and `ablation-report` for JSON/Markdown reports.
+- Lexicon rescoring with `biembed-lexicon score`.
+- Anchor-vector smoke training and transformer loss-data export with `biembed-anchors train-fasttext` and `export-loss-data`.
+- Config-driven orchestration in `scripts/train_bilingual_transformer.py` for Indic profiles, tokenizer modes, MLM/TLM objectives, teacher distillation, anchor artifacts, lexical supervision, phase selection, parallel-corpus mode, checkpointing, and ablation labels.
+- Script/module-first CLI usage documented for notebooks and future Bhaashik workflows while retaining installed executable aliases.
+- Documentation, example configs, optional dependency metadata, environment notes, and v5 release notes.
 
 Current validation:
 
-- `pytest -q`: 286 passed, 24 skipped after evaluation phase.
-- Focused distillation/pretraining tests: 23 passed.
-- Focused alignment tests with lexical supervision: 35 passed.
-- Focused alignment evaluation and CLI tests: 48 passed.
+- `pytest -q`: 330 passed, 24 skipped after checkpointing phase.
+- Focused extension completion tests: 62 passed before docs/notebook updates.
+- `pytest -q`: 340 passed, 24 skipped after repository-local extension completion.
 
 ## 4. Target Architecture
 

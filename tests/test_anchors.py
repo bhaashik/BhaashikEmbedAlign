@@ -7,6 +7,7 @@ from bilingual_embeddings.anchors import (
     build_anchor_mapping,
     mine_anchors,
     read_text_vectors,
+    train_hashed_subword_vectors,
     write_text_vectors,
 )
 from bilingual_embeddings.lexicon import LexiconEntry
@@ -83,3 +84,14 @@ def test_anchor_mapping_save_load_roundtrip(tmp_path):
 
     np.testing.assert_allclose(loaded.map_vectors(source.vectors), mapping.map_vectors(source.vectors))
     assert loaded.seed_pairs == 2
+
+
+def test_train_hashed_subword_vectors_is_deterministic(tmp_path):
+    corpus = tmp_path / "corpus.txt"
+    corpus.write_text("घर किताब घर\n", encoding="utf-8")
+
+    first = train_hashed_subword_vectors(corpus, dim=4)
+    second = train_hashed_subword_vectors(corpus, dim=4)
+
+    assert first.words == ["किताब", "घर"]
+    np.testing.assert_allclose(first.vectors, second.vectors)

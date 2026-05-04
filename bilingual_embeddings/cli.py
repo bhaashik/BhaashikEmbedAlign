@@ -1,7 +1,9 @@
-"""Top-level CLI dispatcher for BilingualEmbeddings (``biembed``).
+"""Top-level CLI dispatcher for BilingualEmbeddings.
 
-Provides the main ``biembed <subcommand>`` command and re-exports
-individual entry-point functions consumed by ``pyproject.toml [project.scripts]``.
+Provides the script-first ``python -m bilingual_embeddings.cli <subcommand>``
+command, the installed ``biembed <subcommand>`` compatibility command, and
+re-exports individual entry-point functions consumed by
+``pyproject.toml [project.scripts]``.
 
 Available subcommands
 ---------------------
@@ -50,19 +52,20 @@ def train_command() -> None:
       3. Dedicated alignment layer + concentration loss training
 
     This command delegates to ``scripts/train_bilingual_transformer.py``'s
-    argument parser.  Run ``be-train --help`` for the full option list.
+    argument parser. Prefer running that script directly for new workflows:
+    ``python scripts/train_bilingual_transformer.py --help``.
 
     Example usage::
 
         # Use the parallel corpus for all phases
-        be-train \\
+        python scripts/train_bilingual_transformer.py \\
             --corpus-src input/nllb-parallel/hi-mai/NLLB.hi-mai.mai \\
             --corpus-tgt input/nllb-parallel/hi-mai/NLLB.hi-mai.hi \\
             --use-parallel-for-training \\
             --pair mai-hin --phase all --device cuda
 
         # Smoke-test on CPU
-        be-train \\
+        python scripts/train_bilingual_transformer.py \\
             --corpus-src input/nllb-parallel/hi-mai/NLLB.hi-mai.mai \\
             --corpus-tgt input/nllb-parallel/hi-mai/NLLB.hi-mai.hi \\
             --use-parallel-for-training \\
@@ -162,23 +165,20 @@ _SUBCOMMANDS = {
 def main() -> None:
     """Entry point for the ``biembed`` top-level command."""
     parser = argparse.ArgumentParser(
-        prog="biembed",
+        prog="python -m bilingual_embeddings.cli",
         description="BilingualEmbeddings toolkit for less-resourced languages.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
-            "Use 'biembed <subcommand> --help' for subcommand options.\n\n"
-            "Direct entry points (equivalent to subcommands):\n"
-            "  biembed-langid       Language identification\n"
-            "  biembed-similarity   Bilingual sentence similarity\n"
-            "  biembed-word-align   Neural word alignment\n"
-            "  biembed-repair-corpus Parallel corpus repair\n"
-            "  biembed-align        Learn a supervised embedding mapping\n"
-            "  biembed-evaluate     Evaluate generated dictionaries\n"
-            "  biembed-clean-corpus  Clean corpora with language ID\n"
-            "  biembed-indic-normalize Normalize Indic corpora\n"
-            "  biembed-lexicon     Build and manage seed lexicons\n"
-            "  biembed-anchors     Build bilingual embedding anchors\n"
-            "  biembed-tokenizer   Prepare tokenizer-extension candidates\n"
+            "Use 'python -m bilingual_embeddings.cli <subcommand> --help' for options.\n"
+            "Installed executable aliases such as 'biembed <subcommand>' and\n"
+            "'biembed-lexicon' remain supported for compatibility.\n\n"
+            "Script/module entry points:\n"
+            "  python scripts/train_bilingual_transformer.py --help\n"
+            "  python -m bilingual_embeddings.indic_normalize_cli --help\n"
+            "  python -m bilingual_embeddings.lexicon_cli --help\n"
+            "  python -m bilingual_embeddings.anchors_cli --help\n"
+            "  python -m bilingual_embeddings.tokenizer_cli --help\n"
+            "  python -m bilingual_embeddings.evaluate_cli --help\n"
         ),
     )
     sub = parser.add_subparsers(dest="command", title="subcommands")
@@ -203,3 +203,7 @@ def main() -> None:
     # Replace sys.argv so the subcommand parser sees only its own args
     sys.argv = [f"biembed {args.command}"] + remaining
     handler()
+
+
+if __name__ == "__main__":
+    main()

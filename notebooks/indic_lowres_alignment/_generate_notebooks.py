@@ -1,4 +1,4 @@
-"""Generate v4 low-resource Indic alignment notebooks.
+"""Generate v5 low-resource Indic alignment notebooks.
 
 Run from the repository root:
     python notebooks/indic_lowres_alignment/_generate_notebooks.py
@@ -108,7 +108,7 @@ def common_intro(title: str, setting: str) -> list[dict]:
         md(
             f"""# {title} ({env['title']})
 
-This notebook is part of the BilingualEmbeddings v4 low-resource Indic alignment workflow.
+This notebook is part of the BilingualEmbeddings v5 low-resource Indic alignment workflow.
 
 Environment notes:
 
@@ -305,7 +305,11 @@ else:
         ),
         code(
             """
-!biembed-lexicon stats --input "$DATA_ROOT/dictionaries/bho-hin/seed.tsv"
+!python -m bilingual_embeddings.lexicon_cli stats --input "$DATA_ROOT/dictionaries/bho-hin/seed.tsv"
+!python -m bilingual_embeddings.lexicon_cli score \
+  --input "$DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
+  --output "$DATA_ROOT/dictionaries/bho-hin/scored.tsv" \
+  --edit-weight 0.3
 """
         ),
     ]
@@ -342,7 +346,19 @@ else:
         ),
         code(
             """
-!biembed-anchors map \
+!python -m bilingual_embeddings.anchors_cli train-fasttext \
+  --corpus "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.bho" \
+  --output "$DATA_ROOT/models/biembed/bho-hin/anchors/bho.vec" \
+  --dim 100
+!python -m bilingual_embeddings.anchors_cli train-fasttext \
+  --corpus "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.hin" \
+  --output "$DATA_ROOT/models/biembed/bho-hin/anchors/hin.vec" \
+  --dim 100
+"""
+        ),
+        code(
+            """
+!python -m bilingual_embeddings.anchors_cli map \
   --source-vectors "$DATA_ROOT/models/biembed/bho-hin/anchors/bho.vec" \
   --target-vectors "$DATA_ROOT/models/biembed/bho-hin/anchors/hin.vec" \
   --lexicon "$DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
@@ -351,7 +367,14 @@ else:
         ),
         code(
             """
-!biembed-tokenizer transplant \
+!python -m bilingual_embeddings.anchors_cli export-loss-data \
+  --anchors "$DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
+  --output "$DATA_ROOT/models/biembed/bho-hin/anchors/loss_data.jsonl"
+"""
+        ),
+        code(
+            """
+!python -m bilingual_embeddings.tokenizer_cli transplant \
   --candidates "$DATA_ROOT/models/biembed/bho-hin/bho.added_tokens.jsonl" \
   --vectors "$DATA_ROOT/models/biembed/bho-hin/base_vectors.txt" \
   --lexicon "$DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
@@ -408,6 +431,7 @@ def make_alignment_evaluation(setting: str) -> list[dict]:
         code(
             """
 !python scripts/train_bilingual_transformer.py \
+  --config configs/indic_lowres_alignment.example.yaml \
   --corpus-src "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.bho" \
   --corpus-tgt "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.hin" \
   --use-parallel-for-training \
@@ -426,11 +450,19 @@ def make_alignment_evaluation(setting: str) -> list[dict]:
         ),
         code(
             """
-!biembed-evaluate --task alignment \
+!python -m bilingual_embeddings.evaluate_cli --task alignment \
   --predicted "$DATA_ROOT/reports/biembed/bho-hin/pred.align" \
   --sure "$DATA_ROOT/alignments/gold/bho-hin/sure.align" \
   --possible "$DATA_ROOT/alignments/gold/bho-hin/possible.align" \
   --output "$DATA_ROOT/reports/biembed/bho-hin/alignment.metrics.json"
+!python -m bilingual_embeddings.evaluate_cli --task lexicon \
+  --predicted-lexicon "$DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
+  --gold-lexicon "$DATA_ROOT/dictionaries/bho-hin/gold.tsv" \
+  --output "$DATA_ROOT/reports/biembed/bho-hin/lexicon.metrics.json"
+!python -m bilingual_embeddings.evaluate_cli --task tokenization \
+  --tokenizer google/muril-base-cased \
+  --text "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.bho" \
+  --output "$DATA_ROOT/reports/biembed/bho-hin/tokenization.metrics.json"
 """
         ),
         code(
@@ -453,9 +485,10 @@ def make_minimal_usecase(setting: str) -> list[dict]:
         md("This path uses normalization, seed lexicon extraction, lexical alignment supervision, and AER evaluation."),
         code(
             """
-!biembed indic-normalize --language bho --input "$DATA_ROOT/corpora/nllb/bho-hin/train.bho" --output "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.bho"
-!biembed indic-normalize --language hin --input "$DATA_ROOT/corpora/nllb/bho-hin/train.hin" --output "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.hin"
-!biembed lexicon extract --src "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.bho" --tgt "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.hin" --src-lang bho --tgt-lang hin --output "$DATA_ROOT/dictionaries/bho-hin/seed.tsv"
+!python -m bilingual_embeddings.indic_normalize_cli --language bho --input "$DATA_ROOT/corpora/nllb/bho-hin/train.bho" --output "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.bho"
+!python -m bilingual_embeddings.indic_normalize_cli --language hin --input "$DATA_ROOT/corpora/nllb/bho-hin/train.hin" --output "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.hin"
+!python -m bilingual_embeddings.lexicon_cli extract --source "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.bho" --target "$DATA_ROOT/corpora/nllb/bho-hin/train.norm.hin" --source-lang bho --target-lang hin --output "$DATA_ROOT/dictionaries/bho-hin/seed.tsv"
+!python -m bilingual_embeddings.lexicon_cli score --input "$DATA_ROOT/dictionaries/bho-hin/seed.tsv" --output "$DATA_ROOT/dictionaries/bho-hin/scored.tsv"
 """
         ),
         code(
@@ -488,8 +521,9 @@ print(PAIR, SRC_LANG, TGT_LANG)
         md("The strong use case adds anchors, tokenizer extension, `mlm_tlm_lexical`, and optional mBERT teacher distillation."),
         code(
             """
-!biembed anchors map --source-vectors "$DATA_ROOT/models/biembed/mai-hin/anchors/mai.vec" --target-vectors "$DATA_ROOT/models/biembed/mai-hin/anchors/hin.vec" --lexicon "$DATA_ROOT/dictionaries/mai-hin/seed.tsv" --output "$DATA_ROOT/models/biembed/mai-hin/anchors/mapping.npz"
-!biembed anchors mine --source-vectors "$DATA_ROOT/models/biembed/mai-hin/anchors/mai.vec" --target-vectors "$DATA_ROOT/models/biembed/mai-hin/anchors/hin.vec" --mapping "$DATA_ROOT/models/biembed/mai-hin/anchors/mapping.npz" --src-lang mai --tgt-lang hin --output "$DATA_ROOT/dictionaries/mai-hin/mined.tsv"
+!python -m bilingual_embeddings.anchors_cli map --source-vectors "$DATA_ROOT/models/biembed/mai-hin/anchors/mai.vec" --target-vectors "$DATA_ROOT/models/biembed/mai-hin/anchors/hin.vec" --lexicon "$DATA_ROOT/dictionaries/mai-hin/seed.tsv" --source-lang mai --target-lang hin --output "$DATA_ROOT/models/biembed/mai-hin/anchors/mapping.npz"
+!python -m bilingual_embeddings.anchors_cli mine --source-vectors "$DATA_ROOT/models/biembed/mai-hin/anchors/mai.vec" --target-vectors "$DATA_ROOT/models/biembed/mai-hin/anchors/hin.vec" --mapping "$DATA_ROOT/models/biembed/mai-hin/anchors/mapping.npz" --output "$DATA_ROOT/dictionaries/mai-hin/mined.tsv"
+!python -m bilingual_embeddings.anchors_cli export-loss-data --anchors "$DATA_ROOT/dictionaries/mai-hin/mined.tsv" --output "$DATA_ROOT/models/biembed/mai-hin/anchors/loss_data.jsonl"
 """
         ),
         code(
@@ -514,7 +548,8 @@ output = DATA_ROOT / "reports/biembed/bho-hin/alignment.metrics.json"
         ),
         code(
             """
-!biembed-evaluate --task alignment --predicted "$predicted" --sure "$sure" --possible "$possible" --output "$output"
+!python -m bilingual_embeddings.evaluate_cli --task alignment --predicted "$predicted" --sure "$sure" --possible "$possible" --output "$output"
+!python -m bilingual_embeddings.evaluate_cli --task ablation-report --metrics "$output" --output "$DATA_ROOT/reports/biembed/bho-hin/ablation.md"
 """
         ),
         code(

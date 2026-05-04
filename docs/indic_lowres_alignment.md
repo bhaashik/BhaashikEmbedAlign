@@ -1,7 +1,13 @@
 # Low-Resource Indic Alignment
 
-This document describes the v4 BilingualEmbeddings workflow for Hindi-bridged
+This document describes the v5 BilingualEmbeddings workflow for Hindi-bridged
 low-resource Indic word alignment.
+
+The preferred invocation style for new work is Python script/module CLIs and
+notebooks. Installed executables such as `biembed-*` remain supported aliases,
+but the examples below use `python scripts/...` and `python -m
+bilingual_embeddings...` so they run consistently from editable checkouts,
+Conda environments, Colab, and Kaggle.
 
 ## Language Codes
 
@@ -57,27 +63,32 @@ can be exercised before external corpora are attached.
 Normalize text:
 
 ```bash
-biembed indic-normalize --language bho --input bho.raw.txt --output bho.norm.txt
-biembed indic-normalize --language hin --input hin.raw.txt --output hin.norm.txt
+python -m bilingual_embeddings.indic_normalize_cli --language bho --input bho.raw.txt --output bho.norm.txt
+python -m bilingual_embeddings.indic_normalize_cli --language hin --input hin.raw.txt --output hin.norm.txt
 ```
 
 Build a seed lexicon:
 
 ```bash
-biembed lexicon extract \
-  --src bho.norm.txt --tgt hin.norm.txt \
-  --src-lang bho --tgt-lang hin \
+python -m bilingual_embeddings.lexicon_cli extract \
+  --source bho.norm.txt --target hin.norm.txt \
+  --source-lang bho --target-lang hin \
   --output bho-hin.seed.tsv
+
+python -m bilingual_embeddings.lexicon_cli score \
+  --input bho-hin.seed.tsv \
+  --output bho-hin.scored.tsv \
+  --edit-weight 0.3
 ```
 
 Select tokenizer candidates:
 
 ```bash
-biembed tokenizer select \
+python -m bilingual_embeddings.tokenizer_cli select \
   --language bho \
   --corpus bho.norm.txt \
   --existing-vocab base_vocab.txt \
-  --lexicon bho-hin.seed.tsv \
+  --lexicon bho-hin.scored.tsv \
   --output bho.added_tokens.jsonl
 ```
 
@@ -100,11 +111,25 @@ python scripts/train_bilingual_transformer.py \
 Evaluate alignments:
 
 ```bash
-biembed-evaluate --task alignment \
+python -m bilingual_embeddings.evaluate_cli --task alignment \
   --predicted pred.align \
   --sure gold.sure.align \
   --possible gold.possible.align \
   --output reports/bho-hin.alignment.json
+```
+
+Evaluate lexicons and tokenizer coverage:
+
+```bash
+python -m bilingual_embeddings.evaluate_cli --task lexicon \
+  --predicted-lexicon bho-hin.mined.tsv \
+  --gold-lexicon bho-hin.gold.tsv \
+  --output reports/bho-hin.lexicon.json
+
+python -m bilingual_embeddings.evaluate_cli --task tokenization \
+  --tokenizer google/muril-base-cased \
+  --text bho.norm.txt \
+  --output reports/bho.tokenization.json
 ```
 
 ## Strong Pipeline
@@ -113,20 +138,29 @@ The strong setup adds bilingual anchors, embedding transplant, lexical loss
 during MLM/TLM, and optional teacher distillation:
 
 ```bash
-biembed anchors map \
+python -m bilingual_embeddings.anchors_cli train-fasttext \
+  --corpus bho.norm.txt \
+  --output bho.vec \
+  --dim 100
+
+python -m bilingual_embeddings.anchors_cli map \
   --source-vectors bho.vec \
   --target-vectors hin.vec \
   --lexicon bho-hin.seed.tsv \
+  --source-lang bho --target-lang hin \
   --output bho-hin.mapping.npz
 
-biembed anchors mine \
+python -m bilingual_embeddings.anchors_cli mine \
   --source-vectors bho.vec \
   --target-vectors hin.vec \
   --mapping bho-hin.mapping.npz \
-  --src-lang bho --tgt-lang hin \
   --output bho-hin.mined.tsv
 
-biembed tokenizer transplant \
+python -m bilingual_embeddings.anchors_cli export-loss-data \
+  --anchors bho-hin.mined.tsv \
+  --output bho-hin.anchors.jsonl
+
+python -m bilingual_embeddings.tokenizer_cli transplant \
   --candidates bho.added_tokens.jsonl \
   --vectors base_vectors.txt \
   --lexicon bho-hin.seed.tsv \
@@ -148,6 +182,25 @@ Optional teacher distillation is enabled through `PretrainConfig` fields:
 - `distillation_layers`
 - `distillation_loss`
 - `teacher_device`
+
+The end-to-end training script accepts these fields directly or through YAML/JSON:
+
+```bash
+python scripts/train_bilingual_transformer.py \
+  --config configs/indic_lowres_alignment.strong.yaml \
+  --phase all \
+  --tokenizer-mode extend \
+  --pretrain-objective mlm_tlm_lexical \
+  --teacher-model bert-base-multilingual-cased \
+  --distillation-weight 0.05 \
+  --alignment-supervision-path "$BHAASHIK_LOWRES_DATA_ROOT/dictionaries/mai-hin/seed.tsv" \
+  --ablation-name tokenizer-anchors-distillation \
+  --resume-from-checkpoint latest \
+  --device cuda
+```
+
+Use `python -m bilingual_embeddings.evaluate_cli --task ablation-report --metrics baseline.json strong.json --output report.md`
+to create a compact Markdown comparison from JSON metric files.
 
 ## Checkpointing And Resume
 

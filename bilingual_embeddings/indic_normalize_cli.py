@@ -11,13 +11,14 @@ from bilingual_embeddings.indic.normalization import IndicNormalizationConfig, n
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="biembed-indic-normalize",
+        prog="python -m bilingual_embeddings.indic_normalize_cli",
         description="Normalize Indic corpus text using ISO 639-3 language profiles.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
+  python -m bilingual_embeddings.indic_normalize_cli --language bho --input bho.raw.txt --output bho.norm.txt
+  python -m bilingual_embeddings.indic_normalize_cli --language hin --input hi.txt --output hin.norm.txt --keep-empty
+  python -m bilingual_embeddings.cli indic-normalize --language mai --input mai.raw.txt --output mai.norm.txt
   biembed-indic-normalize --language bho --input bho.raw.txt --output bho.norm.txt
-  biembed-indic-normalize --language hin --input hi.txt --output hin.norm.txt --keep-empty
-  biembed indic-normalize --language mai --input mai.raw.txt --output mai.norm.txt
 
 Language identifiers are canonicalized to ISO 639-3. For example, --language hi
 is accepted as an input alias but recorded as hin internally.

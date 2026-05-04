@@ -1,8 +1,12 @@
 # Example low-resource Indic alignment configuration.
 # Paths assume shared data is managed outside this repository.
+# Usage:
+#   python scripts/train_bilingual_transformer.py --config configs/indic_lowres_alignment.example.yaml --phase all
 
 profile: indic-lowres
 pair: bho-hin
+phase: all
+use_parallel_for_training: false
 src_lang: bho
 tgt_lang: hin
 
@@ -15,8 +19,16 @@ paths:
   mono_src: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/bho/train.txt
   mono_tgt: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/hin/train.txt
   lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/bho-hin/seed.tsv
+  scored_lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/bho-hin/scored.tsv
   gold_sure: ${BHAASHIK_LOWRES_DATA_ROOT}/alignments/gold/bho-hin/sure.align
   gold_possible: ${BHAASHIK_LOWRES_DATA_ROOT}/alignments/gold/bho-hin/possible.align
+
+tokenizer:
+  mode: reuse
+  candidates: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/bho-hin/tokenizer/bho.added_tokens.jsonl
+  max_added_tokens: 2000
+  min_token_frequency: 2
+  embedding_init_strategy: neighbor
 
 normalization:
   unicode_form: NFC

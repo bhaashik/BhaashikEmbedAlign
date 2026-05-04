@@ -7,26 +7,42 @@ import json
 import sys
 
 from bilingual_embeddings.anchors.mapping import AnchorMapping, build_anchor_mapping, mine_anchors
-from bilingual_embeddings.anchors.vectors import read_text_vectors
+from bilingual_embeddings.anchors.vectors import (
+    read_text_vectors,
+    train_hashed_subword_vectors,
+    write_text_vectors,
+)
 from bilingual_embeddings.lexicon.io import read_lexicon, write_lexicon
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="biembed-anchors",
+        prog="python -m bilingual_embeddings.anchors_cli",
         description="Build bilingual embedding anchors from seed lexicons.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
-  biembed-anchors map --source-vectors bho.vec --target-vectors hin.vec \\
+  python -m bilingual_embeddings.anchors_cli map --source-vectors bho.vec --target-vectors hin.vec \\
       --lexicon bho-hin.lexicon.tsv --source-lang bho --target-lang hin \\
       --output bho-hin.mapping.npz
-  biembed-anchors mine --source-vectors bho.vec --target-vectors hin.vec \\
+  python -m bilingual_embeddings.anchors_cli train-fasttext --corpus bho.txt --output bho.vec --dim 100
+  python -m bilingual_embeddings.anchors_cli mine --source-vectors bho.vec --target-vectors hin.vec \\
       --mapping bho-hin.mapping.npz --output bho-hin.anchors.tsv --top-k 5
+  python -m bilingual_embeddings.anchors_cli export-loss-data --anchors bho-hin.anchors.tsv --output anchors.jsonl
   biembed anchors mine --source-vectors bho.vec --target-vectors hin.vec \\
       --mapping bho-hin.mapping.npz --output bho-hin.anchors.tsv
 """,
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    train_cmd = sub.add_parser(
+        "train-fasttext",
+        help="Train or approximate subword vectors from a corpus.",
+    )
+    train_cmd.add_argument("--corpus", required=True, help="UTF-8 text corpus.")
+    train_cmd.add_argument("--output", required=True, help="Output text-vector file.")
+    train_cmd.add_argument("--dim", type=int, default=100, help="Vector dimension. (default: 100)")
+    train_cmd.add_argument("--min-count", type=int, default=1, help="Minimum word count. (default: 1)")
+    train_cmd.add_argument("--seed", type=int, default=42, help="Deterministic seed. (default: 42)")
 
     map_cmd = sub.add_parser("map", help="Learn an orthogonal mapping from a seed lexicon.")
     map_cmd.add_argument("--source-vectors", required=True, help="Source word vectors in text format.")
@@ -49,6 +65,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default="anchors",
         help="Provenance label stored in output TSV. (default: anchors)",
     )
+
+    export_cmd = sub.add_parser(
+        "export-loss-data",
+        help="Export anchor TSV entries as JSONL lexical-loss targets.",
+    )
+    export_cmd.add_argument("--anchors", required=True, help="Canonical TSV anchors.")
+    export_cmd.add_argument("--output", required=True, help="Output JSONL file.")
     return parser
 
 
@@ -57,7 +80,16 @@ def anchors_command() -> None:
     args = parser.parse_args()
 
     try:
-        if args.command == "map":
+        if args.command == "train-fasttext":
+            store = train_hashed_subword_vectors(
+                args.corpus,
+                dim=args.dim,
+                min_count=args.min_count,
+                seed=args.seed,
+            )
+            write_text_vectors(store, args.output)
+            print(json.dumps({"words": len(store.words), "dim": store.dim, "output": args.output}, indent=2, sort_keys=True))
+        elif args.command == "map":
             mapping = build_anchor_mapping(
                 read_text_vectors(args.source_vectors),
                 read_text_vectors(args.target_vectors),
@@ -89,6 +121,26 @@ def anchors_command() -> None:
                 source_name=args.source_name,
             )
             write_lexicon(anchors, args.output)
+        elif args.command == "export-loss-data":
+            output = []
+            for entry in read_lexicon(args.anchors):
+                output.append(
+                    {
+                        "src_word": entry.src_word,
+                        "tgt_word": entry.tgt_word,
+                        "src_lang": entry.src_lang,
+                        "tgt_lang": entry.tgt_lang,
+                        "score": entry.score,
+                    }
+                )
+            from pathlib import Path
+
+            output_path = Path(args.output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(
+                "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in output),
+                encoding="utf-8",
+            )
         else:
             parser.error(f"unknown command: {args.command}")
     except Exception as exc:

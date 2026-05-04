@@ -195,35 +195,40 @@ print(f"MRR: {metrics['mrr']:.4f}")
 
 ### Low-Resource Indic Alignment
 
-BilingualEmbeddings v4 adds the foundation for Hindi-bridged low-resource Indic word alignment. Internally, language metadata uses ISO 639-3 codes such as `bho`, `mai`, `mag`, `awa`, `bra`, `mwr`, `npi`, and bridge `hin`; short aliases such as `hi` are accepted only at input boundaries.
+BilingualEmbeddings v5 completes the repository-local low-resource Indic word-alignment extension. Internally, language metadata uses ISO 639-3 codes such as `bho`, `mai`, `mag`, `awa`, `bra`, `mwr`, `npi`, and bridge `hin`; short aliases such as `hi` are accepted only at input boundaries.
+
+New workflow examples prefer Python script/module CLIs because they work consistently in editable checkouts, notebooks, Colab, Kaggle, and Conda environments. Installed executables such as `biembed`, `biembed-lexicon`, and `biembed-evaluate` remain supported compatibility aliases.
 
 Minimal CPU-safe data preparation:
 
 ```bash
-biembed indic-normalize --language bho --input bho.raw.txt --output bho.norm.txt
-biembed indic-normalize --language hin --input hin.raw.txt --output hin.norm.txt
+python -m bilingual_embeddings.indic_normalize_cli --language bho --input bho.raw.txt --output bho.norm.txt
+python -m bilingual_embeddings.indic_normalize_cli --language hin --input hin.raw.txt --output hin.norm.txt
 
-biembed lexicon extract \
-    --src bho.norm.txt --tgt hin.norm.txt \
-    --src-lang bho --tgt-lang hin \
+python -m bilingual_embeddings.lexicon_cli extract \
+    --source bho.norm.txt --target hin.norm.txt \
+    --source-lang bho --target-lang hin \
     --output bho-hin.seed.tsv
 
-biembed tokenizer select \
+python -m bilingual_embeddings.lexicon_cli score \
+    --input bho-hin.seed.tsv \
+    --output bho-hin.scored.tsv \
+    --edit-weight 0.3
+
+python -m bilingual_embeddings.tokenizer_cli select \
     --language bho --corpus bho.norm.txt \
     --existing-vocab base_vocab.txt \
-    --lexicon bho-hin.seed.tsv \
+    --lexicon bho-hin.scored.tsv \
     --output bho.added_tokens.jsonl
 ```
 
-Alignment fine-tuning with lexical supervision:
+Config-driven alignment fine-tuning with lexical supervision:
 
 ```bash
 python scripts/train_bilingual_transformer.py \
-    --corpus-src "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.bho" \
-    --corpus-tgt "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.hin" \
-    --use-parallel-for-training \
-    --pair bho-hin \
+    --config configs/indic_lowres_alignment.example.yaml \
     --phase align \
+    --use-parallel-for-training \
     --alignment-lexicon "$BHAASHIK_LOWRES_DATA_ROOT/dictionaries/bho-hin/seed.tsv" \
     --alignment-lexical-loss-weight 0.1 \
     --align-save-steps 1000 \
@@ -234,16 +239,27 @@ python scripts/train_bilingual_transformer.py \
 Alignment evaluation:
 
 ```bash
-biembed-evaluate --task alignment \
+python -m bilingual_embeddings.evaluate_cli --task alignment \
     --predicted pred.align \
     --sure gold.sure.align \
     --possible gold.possible.align \
     --output reports/bho-hin.alignment.json
+
+python -m bilingual_embeddings.evaluate_cli --task lexicon \
+    --predicted-lexicon bho-hin.mined.tsv \
+    --gold-lexicon bho-hin.gold.tsv \
+    --output reports/bho-hin.lexicon.json
+
+python -m bilingual_embeddings.evaluate_cli --task tokenization \
+    --tokenizer google/muril-base-cased \
+    --text bho.norm.txt \
+    --output reports/bho.tokenization.json
 ```
 
 See [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md) and the `configs/indic_lowres_alignment.*.yaml` files for complete minimal and strong pipeline templates.
 Stage-by-stage and use-case notebooks are in [notebooks/indic_lowres_alignment](notebooks/indic_lowres_alignment), with desktop-GPU, Colab-GPU, and Kaggle-GPU versions plus a deterministic executable smoke-demo workflow.
 Long-running pretraining, NMT, and alignment stages support checkpoints through `--pretrain-save-steps`, `--nmt-save-steps`, `--align-save-steps`, and `--resume-from-checkpoint latest`.
+Anchor workflows include `python -m bilingual_embeddings.anchors_cli train-fasttext`, `map`, `mine`, and `export-loss-data`; the installed `biembed-anchors` aliases are equivalent. The training command is a deterministic subword-vector fallback for tests and CPU smoke runs, while production-quality fastText artifacts can still be generated externally and passed to the same mapping/mining commands.
 
 ## Integration
 
@@ -306,7 +322,7 @@ See the [examples/](examples/) directory for complete working examples:
 - [ADVERSARIAL_ALIGNMENT_GUIDE.md](ADVERSARIAL_ALIGNMENT_GUIDE.md) - Unsupervised adversarial alignment guide
 - [LANGID_GUIDE.md](LANGID_GUIDE.md) - Language identification and corpus cleaning guide
 - [CORPUS_REPAIR_GUIDE.md](CORPUS_REPAIR_GUIDE.md) - Parallel corpus repair guide
-- [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md) - v4 low-resource Indic alignment guide
+- [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md) - v5 low-resource Indic alignment guide
 - [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) - Detailed architecture documentation
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
 - [config.example.yaml](config.example.yaml) - Configuration template

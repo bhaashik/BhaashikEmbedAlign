@@ -1,4 +1,4 @@
-"""Tests for v4 Indic low-resource alignment notebook generation."""
+"""Tests for v5 Indic low-resource alignment notebook generation."""
 
 import importlib.util
 import json
@@ -65,7 +65,8 @@ def test_normalization_stage_contains_lexicon_commands():
     src = _sources(gen.make_normalization_lexicon("desktop_gpu"))
     assert "normalize_file" in src
     assert "extract_lexicon_from_parallel" in src
-    assert "biembed-lexicon stats" in src
+    assert "python -m bilingual_embeddings.lexicon_cli stats" in src
+    assert "python -m bilingual_embeddings.lexicon_cli score" in src
 
 
 def test_pretrain_stage_contains_distillation_config():
@@ -83,7 +84,16 @@ def test_alignment_stage_contains_lexical_supervision_and_evaluation():
     assert "--alignment-lexical-loss-weight 0.1" in src
     assert "--resume-from-checkpoint latest" in src
     assert "--align-save-steps 1000" in src
-    assert "biembed-evaluate --task alignment" in src
+    assert "python -m bilingual_embeddings.evaluate_cli --task alignment" in src
+    assert "python -m bilingual_embeddings.evaluate_cli --task lexicon" in src
+    assert "python -m bilingual_embeddings.evaluate_cli --task tokenization" in src
+
+
+def test_tokenizer_anchor_stage_contains_anchor_training_and_export():
+    src = _sources(gen.make_tokenizer_anchors("desktop_gpu"))
+    assert "python -m bilingual_embeddings.anchors_cli train-fasttext" in src
+    assert "python -m bilingual_embeddings.anchors_cli map" in src
+    assert "python -m bilingual_embeddings.anchors_cli export-loss-data" in src
 
 
 def test_colab_notebook_contains_clone_install():

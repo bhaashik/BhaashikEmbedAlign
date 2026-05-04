@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, List
+import hashlib
 
 import numpy as np
 
@@ -88,3 +89,41 @@ def write_text_vectors(store: VectorStore, path: str | Path, *, include_header: 
         for word, vector in zip(store.words, store.vectors):
             values = " ".join(f"{float(value):.8f}" for value in vector)
             handle.write(f"{word} {values}\n")
+
+
+def train_hashed_subword_vectors(
+    corpus_path: str | Path,
+    *,
+    dim: int = 100,
+    min_count: int = 1,
+    seed: int = 42,
+) -> VectorStore:
+    """Create deterministic hashed subword vectors from a corpus.
+
+    This is a lightweight fallback for tests and CPU smoke runs. It is not a
+    replacement for fastText quality, but it provides the planned
+    ``train-fasttext`` workflow without making fastText a hard dependency.
+    """
+    from collections import Counter
+
+    if dim < 1:
+        raise ValueError("dim must be >= 1")
+    counts: Counter[str] = Counter()
+    for line in Path(corpus_path).read_text(encoding="utf-8").splitlines():
+        counts.update(word for word in line.split() if word)
+
+    words = sorted(word for word, count in counts.items() if count >= min_count)
+    vectors = np.zeros((len(words), dim), dtype=np.float32)
+    for row, word in enumerate(words):
+        digest = hashlib.sha256(f"{seed}:{word}".encode("utf-8")).digest()
+        values = []
+        while len(values) < dim:
+            for byte in digest:
+                values.append((byte / 127.5) - 1.0)
+                if len(values) == dim:
+                    break
+            digest = hashlib.sha256(digest).digest()
+        vector = np.asarray(values, dtype=np.float32)
+        norm = np.linalg.norm(vector)
+        vectors[row] = vector if norm == 0.0 else vector / norm
+    return VectorStore(words=words, vectors=vectors)

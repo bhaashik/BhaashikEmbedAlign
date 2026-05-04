@@ -13,6 +13,10 @@ from bilingual_embeddings.evaluation.alignment import (
     alignment_metrics,
     read_pharaoh_alignment_file,
 )
+from bilingual_embeddings.evaluation.lexicon import evaluate_lexicon
+from bilingual_embeddings.evaluation.reports import write_markdown_report
+from bilingual_embeddings.evaluation.tokenization import evaluate_tokenization_file
+from bilingual_embeddings.lexicon.io import read_lexicon
 
 
 GeneratedDict = Dict[str, List[Tuple[str, float]]]
@@ -21,14 +25,18 @@ GoldDict = Dict[str, Set[str]]
 
 def _build_parser() -> argparse.ArgumentParser:
     return argparse.ArgumentParser(
-        prog="biembed-evaluate",
+        prog="python -m bilingual_embeddings.evaluate_cli",
         description="Evaluate generated bilingual dictionaries or word alignments.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
-  biembed-evaluate --generated predictions.tsv --gold gold.tsv
-  biembed-evaluate --generated predictions.json --gold gold.json --format json
-  biembed-evaluate --generated predictions.tsv --gold gold.tsv --k 1,5,10 --output metrics.json
-  biembed-evaluate --task alignment --predicted pred.align --sure sure.align --possible possible.align
+  python -m bilingual_embeddings.evaluate_cli --generated predictions.tsv --gold gold.tsv
+  python -m bilingual_embeddings.evaluate_cli --generated predictions.json --gold gold.json --format json
+  python -m bilingual_embeddings.evaluate_cli --generated predictions.tsv --gold gold.tsv --k 1,5,10 --output metrics.json
+  python -m bilingual_embeddings.evaluate_cli --task alignment --predicted pred.align --sure sure.align --possible possible.align
+  python -m bilingual_embeddings.evaluate_cli --task lexicon --predicted-lexicon mined.tsv --gold-lexicon gold.tsv
+  python -m bilingual_embeddings.evaluate_cli --task tokenization --tokenizer bert-base-multilingual-cased --text bho.txt
+  python -m bilingual_embeddings.evaluate_cli --task ablation-report --metrics baseline.json strong.json --output report.md
+  biembed-evaluate --task alignment --predicted pred.align --sure sure.align
 
 Accepted TSV formats:
   generated: source<TAB>target[<TAB>score]
@@ -47,7 +55,7 @@ Alignment format:
 def _add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--task",
-        choices=["dictionary", "alignment"],
+        choices=["dictionary", "alignment", "lexicon", "tokenization", "ablation-report"],
         default="dictionary",
         help="Evaluation task. (default: dictionary)",
     )
@@ -71,6 +79,15 @@ def _add_arguments(parser: argparse.ArgumentParser) -> None:
         help="Comma-separated k values for precision@k. (default: 1,5,10)",
     )
     parser.add_argument("--output", "-o", help="Optional JSON metrics output path.")
+    parser.add_argument("--predicted-lexicon", help="Predicted canonical TSV lexicon for --task lexicon.")
+    parser.add_argument("--gold-lexicon", help="Gold canonical TSV lexicon for --task lexicon.")
+    parser.add_argument("--tokenizer", help="Hugging Face tokenizer path/name for --task tokenization.")
+    parser.add_argument("--text", help="UTF-8 text file for --task tokenization.")
+    parser.add_argument(
+        "--metrics",
+        nargs="+",
+        help="JSON metric files for --task ablation-report.",
+    )
 
 
 def _detect_format(path: str, requested: str) -> str:
@@ -147,6 +164,52 @@ def evaluate_command() -> None:
                 output_path.write_text(payload + "\n", encoding="utf-8")
             else:
                 print(payload)
+            return
+
+        if args.task == "lexicon":
+            if not args.predicted_lexicon or not args.gold_lexicon:
+                parser.error("--task lexicon requires --predicted-lexicon and --gold-lexicon")
+            k_values = [int(value.strip()) for value in args.k.split(",") if value.strip()]
+            metrics = evaluate_lexicon(
+                read_lexicon(args.predicted_lexicon),
+                read_lexicon(args.gold_lexicon),
+                k_values=k_values,
+            ).to_dict()
+            payload = json.dumps(metrics, indent=2, sort_keys=True)
+            if args.output:
+                output_path = Path(args.output)
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(payload + "\n", encoding="utf-8")
+            else:
+                print(payload)
+            return
+
+        if args.task == "tokenization":
+            if not args.tokenizer or not args.text:
+                parser.error("--task tokenization requires --tokenizer and --text")
+            try:
+                from transformers import AutoTokenizer
+            except ImportError as exc:
+                raise ImportError("tokenization evaluation requires transformers") from exc
+            tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
+            metrics = evaluate_tokenization_file(tokenizer, args.text).to_dict()
+            payload = json.dumps(metrics, indent=2, sort_keys=True)
+            if args.output:
+                output_path = Path(args.output)
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(payload + "\n", encoding="utf-8")
+            else:
+                print(payload)
+            return
+
+        if args.task == "ablation-report":
+            if not args.metrics or not args.output:
+                parser.error("--task ablation-report requires --metrics and --output")
+            sections = {
+                Path(path).stem: json.loads(Path(path).read_text(encoding="utf-8"))
+                for path in args.metrics
+            }
+            write_markdown_report("BilingualEmbeddings Ablation Report", sections, args.output)
             return
 
         if not args.generated or not args.gold:

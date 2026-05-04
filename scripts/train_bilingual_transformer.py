@@ -88,6 +88,20 @@ python scripts/train_bilingual_transformer.py \\
     --alignment-lexical-loss-weight 0.1 \\
     --device cuda
 
+# Config-driven Indic run with tokenizer extension, MLM/TLM lexical loss,
+# teacher distillation, and checkpoint resume:
+python scripts/train_bilingual_transformer.py \\
+    --config configs/indic_lowres_alignment.strong.yaml \\
+    --phase all \\
+    --tokenizer-mode extend \\
+    --pretrain-objective mlm_tlm_lexical \\
+    --teacher-model bert-base-multilingual-cased \\
+    --distillation-weight 0.05 \\
+    --alignment-supervision-path "$BHAASHIK_LOWRES_DATA_ROOT/dictionaries/mai-hin/seed.tsv" \\
+    --ablation-name tokenizer-anchors-distillation \\
+    --resume-from-checkpoint latest \\
+    --device cuda
+
 # Resume all long-running phases from the latest checkpoint under output-root/pair:
 python scripts/train_bilingual_transformer.py \\
     --corpus-src "$BHAASHIK_LOWRES_DATA_ROOT/corpora/nllb/bho-hin/train.bho" \\
@@ -100,6 +114,7 @@ python scripts/train_bilingual_transformer.py \\
 """
 
 import argparse
+import json
 import logging
 import sys
 from pathlib import Path
@@ -184,6 +199,17 @@ def _build_parser() -> argparse.ArgumentParser:
         "--shared-vocab-size", type=int, default=40_000, metavar="N",
         help="Vocabulary size when --shared-vocab is set. (default: 40000)",
     )
+    vocab_grp.add_argument(
+        "--tokenizer-mode",
+        choices=["reuse", "shared", "extend"],
+        default="reuse",
+        help="Tokenizer strategy. 'shared' enables --shared-vocab; 'extend' expects tokenizer extension artifacts. (default: reuse)",
+    )
+    vocab_grp.add_argument(
+        "--tokenizer-candidates",
+        metavar="JSONL",
+        help="Tokenizer extension candidate JSONL produced by biembed-tokenizer select.",
+    )
 
     # ------------------------------------------------------------------ #
     # Model & pipeline                                                     #
@@ -192,6 +218,13 @@ def _build_parser() -> argparse.ArgumentParser:
     model_grp.add_argument(
         "--pair", metavar="PAIR", default="pair",
         help="Language pair name used for output directory naming, e.g. mai-hin.",
+    )
+    model_grp.add_argument("--config", metavar="FILE", help="Optional YAML/JSON config file.")
+    model_grp.add_argument(
+        "--profile",
+        default="default",
+        metavar="NAME",
+        help="Pipeline profile name for metadata/logging, e.g. indic-lowres.",
     )
     model_grp.add_argument(
         "--base-model", default="google/muril-base-cased", metavar="MODEL",
@@ -227,6 +260,17 @@ def _build_parser() -> argparse.ArgumentParser:
     dapt_grp.add_argument("--pretrain-batch-size", type=int, default=32, metavar="N")
     dapt_grp.add_argument("--pretrain-lr", type=float, default=2e-5, metavar="LR")
     dapt_grp.add_argument("--mlm-probability", type=float, default=0.15, metavar="P")
+    dapt_grp.add_argument(
+        "--pretrain-objective",
+        choices=["mlm", "tlm", "mlm_tlm", "mlm_tlm_lexical"],
+        default="mlm",
+        help="Continued-pretraining objective. (default: mlm)",
+    )
+    dapt_grp.add_argument("--tlm-probability", type=float, default=0.5, metavar="P")
+    dapt_grp.add_argument("--lexicon-path", metavar="TSV", help="Lexicon TSV for lexical pretraining.")
+    dapt_grp.add_argument("--lexical-loss-weight", type=float, default=0.1, metavar="FLOAT")
+    dapt_grp.add_argument("--teacher-model", metavar="MODEL", help="Optional teacher model for distillation.")
+    dapt_grp.add_argument("--distillation-weight", type=float, default=0.0, metavar="FLOAT")
     dapt_grp.add_argument(
         "--pretrain-save-steps", type=int, default=1_000, metavar="N",
         help="Save DAPT checkpoint every N optimizer steps. (default: 1000)",
@@ -264,6 +308,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Canonical seed lexicon TSV for lexical alignment supervision.",
     )
     align_grp.add_argument(
+        "--alignment-supervision-path",
+        metavar="TSV",
+        help="Alias for --alignment-lexicon for config compatibility.",
+    )
+    align_grp.add_argument(
         "--alignment-lexical-loss-weight", type=float, default=0.0, metavar="FLOAT",
         help="Weight for lexical alignment supervision. Requires --alignment-lexicon.",
     )
@@ -286,6 +335,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-fp16", action="store_true",
                    help="Disable fp16 (required on CPU or Pascal GPU without bf16 support).")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--anchor-embeddings-dir", metavar="DIR", help="Directory containing anchor vector/mapping artifacts.")
+    p.add_argument("--ablation-name", metavar="NAME", help="Experiment/ablation label for reports and logs.")
     p.add_argument(
         "--resume-from-checkpoint",
         nargs="?",
@@ -321,6 +372,7 @@ def run_pretrain(args, pretrain_dir: str) -> str:
     fp16 = not args.no_fp16 and (args.device != "cpu")
     save_total_limit = None if args.save_total_limit == 0 else args.save_total_limit
     resume_from_checkpoint = _phase_resume(args, pretrain_dir)
+    shared_vocab = args.shared_vocab or args.tokenizer_mode == "shared"
 
     if args.use_parallel_for_training:
         cfg = PretrainConfig(
@@ -329,9 +381,15 @@ def run_pretrain(args, pretrain_dir: str) -> str:
             corpus_src=args.corpus_src,
             corpus_tgt=args.corpus_tgt,
             use_parallel_for_training=True,
-            shared_vocab=args.shared_vocab,
+            objective=args.pretrain_objective,
+            tlm_probability=args.tlm_probability,
+            lexicon_path=args.lexicon_path,
+            lexical_loss_weight=args.lexical_loss_weight,
+            teacher_model_name=args.teacher_model,
+            distillation_weight=args.distillation_weight,
+            shared_vocab=shared_vocab,
             shared_vocab_size=args.shared_vocab_size,
-            vocab_output_dir=str(Path(args.output_root) / args.pair / "vocab") if args.shared_vocab else None,
+            vocab_output_dir=str(Path(args.output_root) / args.pair / "vocab") if shared_vocab else None,
             mlm_probability=args.mlm_probability,
             num_train_epochs=args.pretrain_epochs,
             per_device_train_batch_size=args.pretrain_batch_size,
@@ -348,10 +406,18 @@ def run_pretrain(args, pretrain_dir: str) -> str:
             output_dir=pretrain_dir,
             src_corpus=args.mono_src,
             tgt_corpus=args.mono_tgt,
+            corpus_src=args.parallel_src,
+            corpus_tgt=args.parallel_tgt,
             use_parallel_for_training=False,
-            shared_vocab=args.shared_vocab,
+            objective=args.pretrain_objective,
+            tlm_probability=args.tlm_probability,
+            lexicon_path=args.lexicon_path,
+            lexical_loss_weight=args.lexical_loss_weight,
+            teacher_model_name=args.teacher_model,
+            distillation_weight=args.distillation_weight,
+            shared_vocab=shared_vocab,
             shared_vocab_size=args.shared_vocab_size,
-            vocab_output_dir=str(Path(args.output_root) / args.pair / "vocab") if args.shared_vocab else None,
+            vocab_output_dir=str(Path(args.output_root) / args.pair / "vocab") if shared_vocab else None,
             mlm_probability=args.mlm_probability,
             num_train_epochs=args.pretrain_epochs,
             per_device_train_batch_size=args.pretrain_batch_size,
@@ -410,6 +476,7 @@ def run_align(args, nmt_path: str, align_dir: str) -> str:
 
     src_file = args.corpus_src if args.use_parallel_for_training else args.parallel_src
     tgt_file = args.corpus_tgt if args.use_parallel_for_training else args.parallel_tgt
+    alignment_lexicon = args.alignment_lexicon or args.alignment_supervision_path
 
     cfg = AlignmentTrainerConfig(
         nmt_model_path=nmt_path,
@@ -424,7 +491,7 @@ def run_align(args, nmt_path: str, align_dir: str) -> str:
         seed=args.seed,
         max_train_samples=args.max_train_samples,
         freeze_nmt=args.freeze_nmt,
-        lexicon_path=args.alignment_lexicon,
+        lexicon_path=alignment_lexicon,
         lexical_loss_weight=args.alignment_lexical_loss_weight,
         save_steps=args.align_save_steps,
         save_every_n_epochs=args.align_save_every_n_epochs,
@@ -464,6 +531,99 @@ def _require_corpus(args) -> None:
                 )
 
 
+def _load_config_file(path: str) -> dict:
+    """Load a YAML or JSON config file."""
+    config_path = Path(path)
+    text = config_path.read_text(encoding="utf-8")
+    if config_path.suffix.lower() == ".json":
+        return json.loads(text)
+    try:
+        import yaml
+    except ImportError as exc:
+        raise SystemExit("Error: YAML config files require PyYAML.") from exc
+    return yaml.safe_load(text) or {}
+
+
+def _flatten_config(config: dict) -> dict:
+    """Map supported config-file fields to argparse destination names."""
+    paths = config.get("paths", {}) or {}
+    pretrain = config.get("pretrain", {}) or {}
+    nmt = config.get("nmt", {}) or {}
+    alignment = config.get("alignment", {}) or {}
+    tokenizer = config.get("tokenizer", {}) or {}
+    evaluation = config.get("evaluation", {}) or {}
+    mapped = {
+        "profile": config.get("profile"),
+        "pair": config.get("pair"),
+        "phase": config.get("phase"),
+        "src_lang": config.get("src_lang"),
+        "tgt_lang": config.get("tgt_lang"),
+        "output_root": paths.get("output_root"),
+        "corpus_src": paths.get("parallel_src"),
+        "corpus_tgt": paths.get("parallel_tgt"),
+        "use_parallel_for_training": config.get("use_parallel_for_training") or pretrain.get("use_parallel_for_training"),
+        "parallel_src": paths.get("parallel_src"),
+        "parallel_tgt": paths.get("parallel_tgt"),
+        "mono_src": paths.get("mono_src"),
+        "mono_tgt": paths.get("mono_tgt"),
+        "base_model": pretrain.get("base_model"),
+        "pretrain_objective": pretrain.get("objective"),
+        "tlm_probability": pretrain.get("tlm_probability"),
+        "mlm_probability": pretrain.get("mlm_probability"),
+        "lexicon_path": pretrain.get("lexicon_path") or paths.get("lexicon"),
+        "lexical_loss_weight": pretrain.get("lexical_loss_weight"),
+        "teacher_model": pretrain.get("teacher_model_name"),
+        "distillation_weight": pretrain.get("distillation_weight"),
+        "pretrain_epochs": pretrain.get("epochs"),
+        "pretrain_batch_size": pretrain.get("batch_size"),
+        "pretrain_lr": pretrain.get("learning_rate"),
+        "pretrain_save_steps": pretrain.get("save_steps"),
+        "save_total_limit": pretrain.get("save_total_limit") or nmt.get("save_total_limit"),
+        "nmt_epochs": nmt.get("epochs"),
+        "nmt_batch_size": nmt.get("batch_size"),
+        "nmt_lr": nmt.get("learning_rate"),
+        "nmt_save_steps": nmt.get("save_steps"),
+        "lambda_conc": alignment.get("lambda_conc"),
+        "alignment_lexical_loss_weight": alignment.get("lexical_loss_weight"),
+        "freeze_nmt": alignment.get("freeze_nmt"),
+        "align_epochs": alignment.get("epochs"),
+        "align_batch_size": alignment.get("batch_size"),
+        "align_lr": alignment.get("learning_rate"),
+        "align_save_steps": alignment.get("save_steps"),
+        "align_save_every_n_epochs": alignment.get("save_every_n_epochs"),
+        "alignment_lexicon": alignment.get("lexicon_path") or paths.get("lexicon"),
+        "alignment_supervision_path": alignment.get("alignment_supervision_path"),
+        "tokenizer_mode": tokenizer.get("mode"),
+        "tokenizer_candidates": tokenizer.get("candidates"),
+        "anchor_embeddings_dir": paths.get("anchor_embeddings_dir"),
+        "ablation_name": evaluation.get("ablation_name"),
+        "max_train_samples": config.get("max_train_samples") or alignment.get("max_train_samples") or pretrain.get("max_train_samples"),
+    }
+    resume = (
+        pretrain.get("resume_from_checkpoint")
+        or nmt.get("resume_from_checkpoint")
+        or alignment.get("resume_from_checkpoint")
+    )
+    if resume:
+        mapped["resume_from_checkpoint"] = resume
+    return {key: value for key, value in mapped.items() if value is not None}
+
+
+def _apply_config_defaults(parser: argparse.ArgumentParser, args: argparse.Namespace) -> argparse.Namespace:
+    """Apply config values only where the CLI kept parser defaults."""
+    if not args.config:
+        return args
+    defaults = parser.parse_args([])
+    for key, value in _flatten_config(_load_config_file(args.config)).items():
+        if hasattr(args, key) and getattr(args, key) == getattr(defaults, key, None):
+            setattr(args, key, value)
+    if args.tokenizer_mode == "shared":
+        args.shared_vocab = True
+    if args.tokenizer_mode == "extend" and args.tokenizer_candidates:
+        logger.info("Tokenizer extension candidates configured: %s", args.tokenizer_candidates)
+    return args
+
+
 def _phase_resume(args, phase_output_dir: str) -> bool | str | None:
     """Map CLI resume option to a trainer resume value for one phase."""
     del phase_output_dir
@@ -483,6 +643,7 @@ def _phase_resume(args, phase_output_dir: str) -> bool | str | None:
 def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
+    args = _apply_config_defaults(parser, args)
     _require_corpus(args)
 
     output_root = Path(args.output_root) / args.pair
@@ -494,6 +655,7 @@ def main() -> None:
 
     logger.info("=" * 60)
     logger.info("Bilingual Transformer Training — pair=%s  phase=%s", args.pair, args.phase)
+    logger.info("Profile: %s  ablation=%s", args.profile, args.ablation_name)
     logger.info("Base model: %s", args.base_model)
     logger.info("=" * 60)
 

@@ -7,7 +7,9 @@ from bilingual_embeddings.lexicon import (
     filter_lexicon,
     lexicon_stats,
     merge_lexicons,
+    normalized_edit_similarity,
     read_lexicon,
+    score_lexicon_entries,
     write_lexicon,
 )
 
@@ -71,3 +73,19 @@ def test_filter_and_stats():
     assert stats["entries"] == 2
     assert stats["source_vocabulary"] == 2
     assert stats["language_pairs"] == {"hin-eng": 2}
+
+
+def test_score_lexicon_entries_adds_edit_similarity_metadata():
+    entries = [
+        LexiconEntry("घर", "घर", 0.5, "hin", "hin", "parallel"),
+        LexiconEntry("घर", "book", 0.5, "hin", "eng", "parallel"),
+    ]
+
+    scored = score_lexicon_entries(entries, frequency_weight=0.5, edit_weight=0.5)
+
+    assert normalized_edit_similarity("घर", "घर") == 1.0
+    assert scored[0].src_word == "घर"
+    assert scored[0].tgt_word == "घर"
+    assert scored[0].score > scored[1].score
+    assert scored[0].metadata["previous_score"] == 0.5
+    assert scored[0].source == "scored"

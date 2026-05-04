@@ -16,7 +16,9 @@ name: BilingualEmbeddings
 #   conda env create -f environment-laptop-gtx1070.yml  # ⏱ ~12–25 min
 #   conda activate BilingualEmbeddings
 #   python setup_project.py --all                        # ⏱ ~2–6 min
-#   pip install -e ".[indic-align]"                      # optional v4 Indic alignment extra
+#   pip install -e ".[indic-align]"                      # optional v5 Indic alignment extra
+#   python scripts/train_bilingual_transformer.py --help
+#   python -m bilingual_embeddings.lexicon_cli --help
 #
 # Verify:
 #   python setup_project.py --verify
@@ -68,8 +70,8 @@ dependencies:
   - pyyaml>=6.0,<7.0.0
 
   # Development tools
-  - pytest>=7.0.0,<8.0.0
-  - pytest-cov>=3.0.0,<5.0.0
+  - pytest>=7.0.0,<10.0.0
+  - pytest-cov>=3.0.0,<8.0.0
   - black>=22.0.0,<25.0.0
   - flake8>=4.0.0,<8.0.0
   - isort>=5.10.0,<6.0.0
@@ -133,7 +135,7 @@ dependencies:
       # ── Additional data tools ─────────────────────────────────────────────
       - datasets>=3.0.0
 
-      # v4 low-resource Indic alignment uses the HF stack above. On GTX 1070,
+      # v5 low-resource Indic alignment uses the HF stack above. On GTX 1070,
       # prefer --freeze-nmt, small batches, and CPU smoke tests for distillation.
 
       # ── Install package in editable mode ─────────────────────────────────
