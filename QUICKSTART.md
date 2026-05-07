@@ -219,9 +219,10 @@ When shared corpora or pretrained resources are downloaded by `NLPLowResLangData
 
 ```bash
 # Check core imports
+# biembed is the preferred developer alias; bhaashik.embeddings is the BhaashikKit ecosystem path
 python -c "
-import bhaashik.embeddings
-import biembed
+import bhaashik.embeddings   # BhaashikKit ecosystem path
+import biembed               # preferred developer alias
 from biembed import Config, EmbeddingPipeline
 print('Core OK — version', biembed.__version__)
 "

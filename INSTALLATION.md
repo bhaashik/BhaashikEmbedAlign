@@ -393,8 +393,9 @@ except ImportError:
     print("- GlotLID fallback dependencies not installed (optional)")
 
 # Test main package
-import bhaashik.embeddings
-import biembed
+# biembed is the preferred developer import; bhaashik.embeddings is the BhaashikKit ecosystem path
+import bhaashik.embeddings   # BhaashikKit ecosystem path
+import biembed               # preferred developer alias
 from biembed import Config, EmbeddingPipeline
 print("✓ BilingualEmbeddings package aliases working")
 EOF

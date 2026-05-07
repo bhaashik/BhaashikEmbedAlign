@@ -82,10 +82,18 @@ results = pipeline.run()
 print(f"Dictionary size: {len(results['dictionary'])}")
 ```
 
-`bhaashik.embeddings` is the BhaashikKit ecosystem namespace.
-`biembed` is the primary public namespace for new research/dev code.
-`bilingual_embeddings` remains the compatibility implementation tree.
-`bi_embed` remains available as a secondary alias for the same public API.
+All four import paths resolve to the same objects:
+
+```python
+# BhaashikKit ecosystem (canonical ecosystem path)
+from bhaashik.embeddings import Config, EmbeddingPipeline
+# Researcher/developer alias (preferred for scripts and notebooks)
+from biembed import Config, EmbeddingPipeline
+# Implementation/compatibility path (internal use, backward compat)
+from bilingual_embeddings import Config, EmbeddingPipeline
+# Legacy alias (avoid in new code)
+from bi_embed import Config, EmbeddingPipeline
+```
 
 ### Create Sample Data
 

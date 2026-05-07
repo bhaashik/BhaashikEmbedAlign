@@ -209,10 +209,10 @@ def make_setup(setting: str) -> list[dict]:
     return common_intro("01 Setup And Environment Check", setting) + [
         code(
             """
-import bilingual_embeddings
-from bilingual_embeddings.indic import canonical_code, get_profile
+import biembed
+from biembed.indic import canonical_code, get_profile
 
-print("BilingualEmbeddings:", bilingual_embeddings.__version__)
+print("biembed:", biembed.__version__)
 print("Source:", canonical_code(SRC_LANG), get_profile(SRC_LANG).name)
 print("Target:", canonical_code(TGT_LANG), get_profile(TGT_LANG).name)
 """
@@ -268,9 +268,9 @@ def make_normalization_lexicon(setting: str) -> list[dict]:
     return common_intro("02 Normalization And Seed Lexicon", setting) + [
         code(
             """
-from bilingual_embeddings.indic.normalization import normalize_file
-from bilingual_embeddings.lexicon.extract import extract_lexicon_from_parallel
-from bilingual_embeddings.lexicon.io import write_lexicon
+from biembed.indic.normalization import normalize_file
+from biembed.lexicon.extract import extract_lexicon_from_parallel
+from biembed.lexicon.io import write_lexicon
 
 src_raw = DATA_ROOT / "corpora/nllb/bho-hin/train.bho"
 tgt_raw = DATA_ROOT / "corpora/nllb/bho-hin/train.hin"
@@ -319,7 +319,7 @@ def make_tokenizer_anchors(setting: str) -> list[dict]:
     return common_intro("03 Tokenizer Adaptation And Bilingual Anchors", setting) + [
         code(
             """
-from bilingual_embeddings.vocab.token_selection import select_token_candidates
+from biembed.vocab.token_selection import select_token_candidates
 
 existing_vocab = DATA_ROOT / "models/base_vocab.txt"
 token_plan = DATA_ROOT / "models/biembed/bho-hin/bho.added_tokens.jsonl"
@@ -389,7 +389,7 @@ def make_pretrain_distillation(setting: str) -> list[dict]:
     return common_intro("04 MLM/TLM Pretraining And Teacher Distillation", setting) + [
         code(
             """
-from bilingual_embeddings.pretrain import PretrainConfig, BilingualMLMTrainer
+from biembed.pretrain import PretrainConfig, BilingualMLMTrainer
 
 cfg = PretrainConfig(
     model_name="google/muril-base-cased",
@@ -554,7 +554,7 @@ output = DATA_ROOT / "reports/biembed/bho-hin/alignment.metrics.json"
         ),
         code(
             """
-from bilingual_embeddings.evaluation.alignment import read_pharaoh_alignment_file, alignment_metrics
+from biembed.evaluation.alignment import read_pharaoh_alignment_file, alignment_metrics
 
 if predicted.exists() and sure.exists():
     possible_sets = read_pharaoh_alignment_file(possible) if possible.exists() else None
@@ -583,7 +583,7 @@ model quality measurement.
         make_smoke_data_cell(),
         code(
             """
-from bilingual_embeddings.indic.normalization import normalize_file
+from biembed.indic.normalization import normalize_file
 
 src_norm = smoke_root / "train.norm.bho"
 tgt_norm = smoke_root / "train.norm.hin"
@@ -596,7 +596,7 @@ print(tgt_norm.read_text(encoding="utf-8"))
         ),
         code(
             """
-from bilingual_embeddings.evaluation.alignment import read_pharaoh_alignment_file, alignment_metrics
+from biembed.evaluation.alignment import read_pharaoh_alignment_file, alignment_metrics
 
 metrics = alignment_metrics(
     read_pharaoh_alignment_file(pred_smoke),
