@@ -25,18 +25,18 @@ GoldDict = Dict[str, Set[str]]
 
 def _build_parser() -> argparse.ArgumentParser:
     return argparse.ArgumentParser(
-        prog="python -m bilingual_embeddings.evaluate_cli",
+        prog="biembed-evaluate",
         description="Evaluate generated bilingual dictionaries or word alignments.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
-  python -m bilingual_embeddings.evaluate_cli --generated predictions.tsv --gold gold.tsv
-  python -m bilingual_embeddings.evaluate_cli --generated predictions.json --gold gold.json --format json
-  python -m bilingual_embeddings.evaluate_cli --generated predictions.tsv --gold gold.tsv --k 1,5,10 --output metrics.json
-  python -m bilingual_embeddings.evaluate_cli --task alignment --predicted pred.align --sure sure.align --possible possible.align
-  python -m bilingual_embeddings.evaluate_cli --task lexicon --predicted-lexicon mined.tsv --gold-lexicon gold.tsv
-  python -m bilingual_embeddings.evaluate_cli --task tokenization --tokenizer bert-base-multilingual-cased --text bho.txt
-  python -m bilingual_embeddings.evaluate_cli --task ablation-report --metrics baseline.json strong.json --output report.md
-  biembed-evaluate --task alignment --predicted pred.align --sure sure.align
+  biembed-evaluate --generated predictions.tsv --gold gold.tsv
+  biembed-evaluate --generated predictions.json --gold gold.json --format json
+  biembed-evaluate --generated predictions.tsv --gold gold.tsv --k 1,5,10 --output metrics.json
+  biembed-evaluate --task alignment --predicted pred.align --sure sure.align --possible possible.align
+  biembed-evaluate --task lexicon --predicted-lexicon mined.tsv --gold-lexicon gold.tsv
+  biembed-evaluate --task tokenization --tokenizer bert-base-multilingual-cased --text bho.txt
+  biembed-evaluate --task ablation-report --metrics baseline.json strong.json --output report.md
+  biembed evaluate --task alignment --predicted pred.align --sure sure.align
 
 Accepted TSV formats:
   generated: source<TAB>target[<TAB>score]

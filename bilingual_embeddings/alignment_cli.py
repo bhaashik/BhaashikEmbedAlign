@@ -13,15 +13,15 @@ from bilingual_embeddings.alignment.mapping import LinearMapper, OrthogonalMappe
 
 def _build_parser() -> argparse.ArgumentParser:
     return argparse.ArgumentParser(
-        prog="python -m bilingual_embeddings.alignment_cli",
+        prog="biembed-align",
         description="Learn a linear or orthogonal mapping between paired embedding matrices.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
-  python -m bilingual_embeddings.alignment_cli --source src.npy --target tgt.npy --output mapping.npz
-  python -m bilingual_embeddings.alignment_cli --source src.npy --target tgt.npy --method linear --output mapping.npy
-  python -m bilingual_embeddings.alignment_cli --source src.npy --target tgt.npy --output mapping.npz \\
-      --map-input heldout-src.npy --mapped-output heldout-mapped.npy
   biembed-align --source src.npy --target tgt.npy --output mapping.npz
+  biembed-align --source src.npy --target tgt.npy --method linear --output mapping.npy
+  biembed-align --source src.npy --target tgt.npy --output mapping.npz \\
+      --map-input heldout-src.npy --mapped-output heldout-mapped.npy
+  biembed align --source src.npy --target tgt.npy --output mapping.npz
 
 Input matrices must be NumPy .npy files with the same shape:
   source[i] and target[i] are treated as a supervised alignment pair.

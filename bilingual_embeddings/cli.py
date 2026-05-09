@@ -165,20 +165,18 @@ _SUBCOMMANDS = {
 def main() -> None:
     """Entry point for the ``biembed`` top-level command."""
     parser = argparse.ArgumentParser(
-        prog="python -m bilingual_embeddings.cli",
+        prog="biembed",
         description="BilingualEmbeddings toolkit for less-resourced languages.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
-            "Use 'python -m bilingual_embeddings.cli <subcommand> --help' for options.\n"
-            "Installed executable aliases such as 'biembed <subcommand>' and\n"
-            "'biembed-lexicon' remain supported for compatibility.\n\n"
+            "Use 'biembed <subcommand> --help' for per-command options.\n"
+            "Direct installed commands (biembed-align, biembed-evaluate, etc.) are equivalent.\n\n"
             "Script/module entry points:\n"
             "  python scripts/train_bilingual_transformer.py --help\n"
             "  python -m bilingual_embeddings.indic_normalize_cli --help\n"
             "  python -m bilingual_embeddings.lexicon_cli --help\n"
             "  python -m bilingual_embeddings.anchors_cli --help\n"
             "  python -m bilingual_embeddings.tokenizer_cli --help\n"
-            "  python -m bilingual_embeddings.evaluate_cli --help\n"
         ),
     )
     sub = parser.add_subparsers(dest="command", title="subcommands")
