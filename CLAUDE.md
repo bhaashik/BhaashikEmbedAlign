@@ -34,7 +34,7 @@ mypy biembed/ bilingual_embeddings/    # Type check
 
 ## Architecture Overview
 
-Version is 3.0.0 in both `pyproject.toml` and `bilingual_embeddings/__init__.py`. Python 3.8-3.12 supported; conda environment pins Python 3.10.
+Version is 5.1.0 in both `pyproject.toml` and `bilingual_embeddings/__init__.py`. Python 3.8-3.12 supported; conda environment pins Python 3.10.
 
 ### Package Aliases
 

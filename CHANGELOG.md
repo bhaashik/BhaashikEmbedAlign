@@ -1,5 +1,26 @@
 # Changelog
 
+## 5.1.0 - 2026-05-09
+
+### Changed
+- Completed BhaashikKit ecosystem alignment (Phases 0–6 of BILEMBED_REFACTORING_PLAN.md).
+- Added BhaashikKit registry entry (`BhaashikKit/registries/projects/examples/bilingual-embeddings.toml`).
+- Made `bhaashik.embeddings` a lazy public surface — bare import no longer loads torch/transformers.
+- Normalized all import surfaces: `bhaashik.embeddings` (BhaashikKit ecosystem), `biembed` (preferred dev alias), `bilingual_embeddings` (implementation/compat), `bi_embed` (legacy).
+- Updated README, QUICKSTART, INSTALLATION to show all import paths with labels.
+- Regenerated 27 indic_lowres_alignment notebooks to use `biembed.*` imports instead of `bilingual_embeddings.*`.
+- Fixed `biembed-align`, `biembed-evaluate`, and `biembed` dispatcher `--help` prog names.
+- Fixed `evaluate_cross_dataset.py` and `evaluate_repair_steps.py`: deferred `sacrebleu` import so `--help` works without the optional dependency.
+
+### Added
+- `tests/test_namespace_smoke.py`: 35 tests covering all four import aliases, object identity, lazy-import isolation (subprocess), and all CLI entry points.
+- `tests/test_training_workflow.py`: 26 tests covering `AlignmentTrainer`, `AlignmentTrainerConfig`, `TransformerWordAligner`, `AlignmentLayer`, `AdversarialAligner` via both `bilingual_embeddings` and `biembed` paths; parametrized `--help` check for all 9 scripts in `scripts/`.
+
+### Verified
+- `pytest -q`: all tests pass (61 new tests across two new modules).
+- All 9 scripts in `scripts/` respond to `--help` cleanly.
+- `import bhaashik.embeddings` loads 6 modules (previously 600+).
+
 ## 5.0.0 - 2026-05-04
 
 ### Added
