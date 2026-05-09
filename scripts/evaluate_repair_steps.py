@@ -26,8 +26,6 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import sacrebleu
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Paths
 # ─────────────────────────────────────────────────────────────────────────────
@@ -96,6 +94,7 @@ def _coverage(hyp: List[str]) -> float:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def compute_metrics(hyp: List[str], ref: List[str]) -> Dict[str, float]:
+    import sacrebleu  # optional dep; deferred so --help works without it
     assert len(hyp) == len(ref), f"Length mismatch: hyp={len(hyp)} ref={len(ref)}"
 
     # BLEU  — use 'char' tokenizer (works for Devanagari script without word tokeniser)

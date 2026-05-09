@@ -29,8 +29,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 os.chdir(PROJECT_ROOT)
 
-import sacrebleu
-
 SEED = 42
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -186,6 +184,7 @@ def load_ht(pair: str) -> Tuple[List[str], List[str]]:
 
 def compute_metrics(hyp: List[str], ref: List[str]) -> dict:
     """Compute BLEU (char), chrF++, TER, Coverage for (hyp, ref)."""
+    import sacrebleu  # optional dep; deferred so --help works without it
     assert len(hyp) == len(ref), f"Length mismatch: {len(hyp)} vs {len(ref)}"
     bleu = sacrebleu.corpus_bleu(hyp, [ref], tokenize="char")
     chrf = sacrebleu.corpus_chrf(hyp, [ref], beta=2, word_order=2)
