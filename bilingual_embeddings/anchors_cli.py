@@ -17,17 +17,17 @@ from bilingual_embeddings.lexicon.io import read_lexicon, write_lexicon
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="python -m bilingual_embeddings.anchors_cli",
+        prog="biembed-anchors",
         description="Build bilingual embedding anchors from seed lexicons.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
-  python -m bilingual_embeddings.anchors_cli map --source-vectors bho.vec --target-vectors hin.vec \\
+  biembed-anchors map --source-vectors bho.vec --target-vectors hin.vec \\
       --lexicon bho-hin.lexicon.tsv --source-lang bho --target-lang hin \\
       --output bho-hin.mapping.npz
-  python -m bilingual_embeddings.anchors_cli train-fasttext --corpus bho.txt --output bho.vec --dim 100
-  python -m bilingual_embeddings.anchors_cli mine --source-vectors bho.vec --target-vectors hin.vec \\
+  biembed-anchors train-fasttext --corpus bho.txt --output bho.vec --dim 100
+  biembed-anchors mine --source-vectors bho.vec --target-vectors hin.vec \\
       --mapping bho-hin.mapping.npz --output bho-hin.anchors.tsv --top-k 5
-  python -m bilingual_embeddings.anchors_cli export-loss-data --anchors bho-hin.anchors.tsv --output anchors.jsonl
+  biembed-anchors export-loss-data --anchors bho-hin.anchors.tsv --output anchors.jsonl
   biembed anchors mine --source-vectors bho.vec --target-vectors hin.vec \\
       --mapping bho-hin.mapping.npz --output bho-hin.anchors.tsv
 """,

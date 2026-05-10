@@ -15,16 +15,16 @@ from bilingual_embeddings.lexicon.stats import lexicon_stats
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="python -m bilingual_embeddings.lexicon_cli",
+        prog="biembed-lexicon",
         description="Build and manage ISO 639-3 seed lexicons for low-resource alignment.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
-  python -m bilingual_embeddings.lexicon_cli extract --source bho.txt --target hin.txt \\
+  biembed-lexicon extract --source bho.txt --target hin.txt \\
       --source-lang bho --target-lang hin --output bho-hin.lexicon.tsv
-  python -m bilingual_embeddings.lexicon_cli merge --input mined.tsv dictionary.tsv --output merged.tsv
-  python -m bilingual_embeddings.lexicon_cli score --input merged.tsv --output scored.tsv --edit-weight 0.3
-  python -m bilingual_embeddings.lexicon_cli filter --input merged.tsv --output strong.tsv --min-score 0.4
-  python -m bilingual_embeddings.lexicon_cli stats --input bho-hin.lexicon.tsv
+  biembed-lexicon merge --input mined.tsv dictionary.tsv --output merged.tsv
+  biembed-lexicon score --input merged.tsv --output scored.tsv --edit-weight 0.3
+  biembed-lexicon filter --input merged.tsv --output strong.tsv --min-score 0.4
+  biembed-lexicon stats --input bho-hin.lexicon.tsv
   biembed-lexicon score --input merged.tsv --output scored.tsv
 """,
     )

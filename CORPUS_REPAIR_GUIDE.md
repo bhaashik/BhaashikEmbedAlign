@@ -1,4 +1,4 @@
-## Parallel Corpus Repair Guide
+# Parallel Corpus Repair Guide
 
 This guide covers the parallel corpus repair features in BilingualEmbeddings, designed to fix heavily mixed-up, noisy, and misaligned parallel corpora.
 
@@ -70,7 +70,26 @@ pip install laserembeddings  # For LASER model
 
 ## Quick Start
 
-### Basic Usage
+### CLI Usage
+
+```bash
+# Single file (langid ON by default)
+biembed-repair-corpus -i corpus.txt -s en -t hi
+
+# Directory — auto-discovers and pairs files by base ID
+biembed-repair-corpus -d ./corpora/ -s bho -t hin
+
+# Dry run (show plan without executing)
+biembed-repair-corpus -d ./corpora/ -s bho -t hin --dry-run -v
+
+# Use LaBSE similarity on GPU
+biembed-repair-corpus -i corpus.txt -s en -t hi -m labse --device cuda
+
+# Merge multiple file pairs into single output
+biembed-repair-corpus -d ./corpora/ -s bho -t hin --merge
+```
+
+### Python API Usage
 
 ```python
 from bilingual_embeddings.corpus_repair import CorpusRepairPipeline, RepairConfig
@@ -763,20 +782,25 @@ class MyCorrector(PairCorrector):
 
 ## Examples
 
-See [examples/repair_corpus.py](examples/repair_corpus.py) for complete working examples:
+The installed `biembed-repair-corpus` CLI covers all common repair workflows.
+See [examples/repair_corpus.py](examples/repair_corpus.py) for a self-contained
+script example using the Python API directly.
 
 ```bash
-# Run examples
-python examples/repair_corpus.py --example
-
-# Process file
-python examples/repair_corpus.py \
+# CLI: repair a single file using LaBSE similarity
+biembed-repair-corpus \
     --input messy_corpus.txt \
-    --output ./repaired \
     --source-lang en \
     --target-lang hi \
     --model labse \
-    --use-langid
+    --device cpu
+
+# CLI: repair a directory of Indic language pairs, merge output
+biembed-repair-corpus \
+    --dir ./corpora/ \
+    --source-lang bho \
+    --target-lang hin \
+    --merge --yes
 ```
 
 ## References

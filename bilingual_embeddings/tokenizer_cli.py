@@ -20,16 +20,16 @@ from bilingual_embeddings.vocab.tokenizer_extension import TokenizerExtensionPla
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="python -m bilingual_embeddings.tokenizer_cli",
+        prog="biembed-tokenizer",
         description="Prepare tokenizer-extension candidates for low-resource Indic languages.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""Examples:
-  python -m bilingual_embeddings.tokenizer_cli select --language bho --corpus bho.norm.txt \\
+  biembed-tokenizer select --language bho --corpus bho.norm.txt \\
       --lexicon bho-hin.lexicon.tsv --existing-vocab muril.vocab \\
       --output bho.added_tokens.jsonl --max-tokens 5000
-  python -m bilingual_embeddings.tokenizer_cli select --language mai --corpus mai.norm.txt \\
+  biembed-tokenizer select --language mai --corpus mai.norm.txt \\
       --output mai.added_tokens.jsonl --min-frequency 3
-  python -m bilingual_embeddings.tokenizer_cli transplant --candidates bho.added_tokens.jsonl \\
+  biembed-tokenizer transplant --candidates bho.added_tokens.jsonl \\
       --existing-vectors muril.vec --output bho.init_embeddings.npz \\
       --metadata-output bho.init_embeddings.json
   biembed-tokenizer select --language bho --corpus bho.norm.txt --output bho.added_tokens.jsonl

@@ -293,16 +293,30 @@ Estimated total training times for a full 3-phase run on mai-hin (~550 K pairs):
 
 ```bash
 # Language identification (rule-based Indic detector)
-be-langid --input corpus.txt --backend indic --src-lang mai --tgt-lang hin
+biembed-langid --input corpus.txt --backend indic --src-lang mai --tgt-lang hin
 
 # Sentence-pair similarity (LaBSE — auto-downloads ~1.9 GB on first run)
-be-similarity --src src.txt --tgt tgt.txt --model labse --threshold 0.5 --stats
+biembed-similarity --src src.txt --tgt tgt.txt --model labse --threshold 0.5 --stats
 
 # Neural word alignment (awesome-align — auto-downloads ~680 MB on first run)
-be-word-align --src src.txt --tgt tgt.txt --device cuda --output alignments.txt
+biembed-word-align --src src.txt --tgt tgt.txt --device cuda --output alignments.txt
 
 # Parallel corpus repair
-be-repair-corpus -i corpus.txt -s mai -t hin
+biembed-repair-corpus -i corpus.txt -s mai -t hin
+
+# Merge two models into a bilingual initialization (new in v5.2)
+biembed-merge-models \
+    --src-model ai4bharat/IndicBERTv2-MLM-Sam-TLM \
+    --tgt-model google/muril-base-cased \
+    --output models/merged/bho-hin --strategy src_base
+
+# Joint bilingual training — single loop, no NMT decoder (new in v5.2)
+biembed-joint-train \
+    --model models/merged/bho-hin \
+    --parallel-src corpora/bho-hin/train.bho \
+    --parallel-tgt corpora/bho-hin/train.hin \
+    --src-lang bho --tgt-lang hin \
+    --output models/joint/bho-hin
 ```
 
 ---
@@ -311,7 +325,8 @@ be-repair-corpus -i corpus.txt -s mai -t hin
 
 - Full installation details: [INSTALLATION.md](INSTALLATION.md)
 - Hardware-specific setup: [SETUP_GUIDE.md](SETUP_GUIDE.md)
+- Low-resource Indic alignment: [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md)
 - Corpus repair guide: [CORPUS_REPAIR_GUIDE.md](CORPUS_REPAIR_GUIDE.md)
 - Language ID guide: [LANGID_GUIDE.md](LANGID_GUIDE.md)
 - Adversarial alignment: [ADVERSARIAL_ALIGNMENT_GUIDE.md](ADVERSARIAL_ALIGNMENT_GUIDE.md)
-- Config reference: `config.example.yaml`
+- Config references: `config.example.yaml`, `configs/joint_bilingual_alignment.example.yaml`

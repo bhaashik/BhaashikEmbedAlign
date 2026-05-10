@@ -601,18 +601,18 @@ pip install build twine
 python -m build
 
 # Output in dist/:
-# - bilingual_embeddings-2.0.0-py3-none-any.whl
-# - bilingual_embeddings-2.0.0.tar.gz
+# - bilingual_embeddings-5.2.0-py3-none-any.whl
+# - bilingual_embeddings-5.2.0.tar.gz
 ```
 
 ### Install Wheel
 
 ```bash
 # Install the built wheel
-pip install dist/bilingual_embeddings-2.0.0-py3-none-any.whl
+pip install dist/bilingual_embeddings-5.2.0-py3-none-any.whl
 
 # Or install with specific features
-pip install "dist/bilingual_embeddings-2.0.0-py3-none-any.whl[all]"
+pip install "dist/bilingual_embeddings-5.2.0-py3-none-any.whl[all]"
 ```
 
 ### Upload to PyPI (Maintainers)
