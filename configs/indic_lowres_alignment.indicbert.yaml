@@ -1,0 +1,84 @@
+# IndicBERTv2 config profile for low-resource Indic alignment.
+# Uses ai4bharat/IndicBERTv2-MLM-Sam-TLM as the base model instead of MuRIL.
+# IndicBERTv2-MLM-Sam-TLM was pre-trained with sampled TLM across 24 Indic
+# languages, making it a stronger initialization for low-resource Indic pairs.
+#
+# Usage:
+#   python scripts/train_bilingual_transformer.py \
+#     --config configs/indic_lowres_alignment.indicbert.yaml \
+#     --phase all --device cuda
+#
+# To use as joint bilingual training instead of Song et al. cascade:
+#   biembed-joint-train \
+#     --model ai4bharat/IndicBERTv2-MLM-Sam-TLM \
+#     --config-pair bho-hin --phase all --device cuda
+
+profile: indic-lowres-indicbert
+pair: bho-hin
+phase: all
+use_parallel_for_training: false
+src_lang: bho
+tgt_lang: hin
+
+paths:
+  data_root: ${BHAASHIK_LOWRES_DATA_ROOT}
+  output_root: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed
+  reports_root: ${BHAASHIK_LOWRES_DATA_ROOT}/reports/biembed
+  parallel_src: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/bho-hin/train.bho
+  parallel_tgt: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/bho-hin/train.hin
+  mono_src: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/bho/train.txt
+  mono_tgt: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/hin/train.txt
+  lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/bho-hin/seed.tsv
+  mined_lexicon: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/bho-hin/mined.tsv
+  anchor_mapping: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/bho-hin/anchors/mapping.npz
+  anchor_embeddings_dir: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/bho-hin/anchors
+  anchor_loss_data: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/bho-hin/anchors/loss_data.jsonl
+
+tokenizer:
+  mode: extend
+  candidates: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/bho-hin/tokenizer/bho.added_tokens.jsonl
+  max_added_tokens: 6000
+  min_token_frequency: 3
+  embedding_init_strategy: bilingual_anchor
+
+pretrain:
+  # IndicBERTv2 with TLM: superior cross-lingual initialization for Indic pairs.
+  # Alternatives:
+  #   ai4bharat/IndicBERTv2-MLM-only        -- MLM only, lighter
+  #   ai4bharat/indic-bert                  -- IndicBERT v1
+  #   google/muril-base-cased               -- MuRIL (original default)
+  base_model: ai4bharat/IndicBERTv2-MLM-Sam-TLM
+  objective: mlm_tlm_lexical
+  tlm_probability: 0.5
+  mlm_probability: 0.15
+  lexicon_path: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/bho-hin/seed.tsv
+  lexical_loss_weight: 0.1
+  lexical_loss_type: cosine
+  # IndicBERTv2 is trained on 24 Indic languages including Hindi; distillation
+  # from bert-base-multilingual-cased bridges non-Indic concepts.
+  teacher_model_name: bert-base-multilingual-cased
+  distillation_weight: 0.05
+  distillation_layers:
+    - -1
+  distillation_loss: hidden_mse
+  epochs: 3
+  # IndicBERTv2 max_position_embeddings=514 (RoBERTa-style); keep max_seq_length ≤ 512.
+  max_seq_length: 128
+  batch_size: 16
+  learning_rate: 0.00002
+  save_steps: 1000
+
+nmt:
+  epochs: 3
+  batch_size: 8
+  learning_rate: 0.00003
+  save_steps: 500
+
+alignment:
+  epochs: 5
+  batch_size: 8
+  learning_rate: 0.00001
+  lambda_conc: 0.1
+  lexicon_path: ${BHAASHIK_LOWRES_DATA_ROOT}/dictionaries/bho-hin/seed.tsv
+  lexical_loss_weight: 0.1
+  save_steps: 500

@@ -19,6 +19,8 @@ indic-normalize Normalize Indic corpora with ISO 639-3 language profiles
 lexicon        Build and manage seed lexicons for alignment
 anchors        Build bilingual embedding anchors from seed lexicons
 tokenizer      Prepare tokenizer-extension candidates
+merge-models   Merge two pretrained models into a bilingual initialization
+joint-train    Joint bilingual MLM + cross-lingual alignment training
 """
 
 import argparse
@@ -36,6 +38,8 @@ from bilingual_embeddings.indic_normalize_cli import indic_normalize_command  # 
 from bilingual_embeddings.lexicon_cli import lexicon_command  # noqa: F401
 from bilingual_embeddings.anchors_cli import anchors_command  # noqa: F401
 from bilingual_embeddings.tokenizer_cli import tokenizer_command  # noqa: F401
+from bilingual_embeddings.merge_models_cli import merge_models_command  # noqa: F401
+from bilingual_embeddings.joint_train_cli import joint_train_command  # noqa: F401
 
 
 # ---------------------------------------------------------------------------
@@ -158,6 +162,14 @@ _SUBCOMMANDS = {
     "tokenizer": (
         "Prepare tokenizer-extension candidates",
         tokenizer_command,
+    ),
+    "merge-models": (
+        "Merge two pretrained models into a bilingual initialization (vocab union + embedding init)",
+        merge_models_command,
+    ),
+    "joint-train": (
+        "Joint bilingual MLM + cross-lingual alignment training (Zhang et al. style)",
+        joint_train_command,
     ),
 }
 

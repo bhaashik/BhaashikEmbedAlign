@@ -1,5 +1,11 @@
 """Continued MLM pre-training (DAPT) for bilingual transformer models."""
 
+from bilingual_embeddings.pretrain.model_merger import BilingualizationConfig, ModelMerger
+from bilingual_embeddings.pretrain.joint_trainer import (
+    JointBilingualConfig,
+    JointBilingualTrainer,
+    contrastive_alignment_loss,
+)
 from bilingual_embeddings.pretrain.config import PretrainConfig
 from bilingual_embeddings.pretrain.mlm_trainer import BilingualMLMTrainer
 from bilingual_embeddings.pretrain.tlm_data import (
@@ -27,6 +33,11 @@ from bilingual_embeddings.pretrain.distillation import (
 )
 
 __all__ = [
+    "BilingualizationConfig",
+    "ModelMerger",
+    "JointBilingualConfig",
+    "JointBilingualTrainer",
+    "contrastive_alignment_loss",
     "BilingualMLMTrainer",
     "LexicalAnchorPair",
     "PretrainConfig",

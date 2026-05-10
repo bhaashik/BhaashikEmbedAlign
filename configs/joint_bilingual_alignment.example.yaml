@@ -1,0 +1,59 @@
+# Example config for joint bilingual embedding training.
+# Unlike Song et al. (2020) which runs DAPT → NMT → AlignmentLayer sequentially,
+# joint training optimizes src MLM + tgt MLM + cross-lingual alignment simultaneously
+# in a single training loop. No NMT decoder is required.
+#
+# Two initialization strategies:
+#
+# A) Single pretrained model (standard):
+#    biembed-joint-train --model ai4bharat/IndicBERTv2-MLM-Sam-TLM \
+#        --parallel-src ... --parallel-tgt ... --output models/joint/bho-hin
+#
+# B) Merged dual-model initialization (best for cross-lingual transfer):
+#    Step 1 — merge:
+#    biembed-merge-models \
+#        --src-model ai4bharat/IndicBERTv2-MLM-Sam-TLM \
+#        --tgt-model google/muril-base-cased \
+#        --output models/merged/bho-hin --strategy src_base
+#    Step 2 — joint train from merged:
+#    biembed-joint-train --model models/merged/bho-hin \
+#        --config configs/joint_bilingual_alignment.example.yaml
+#
+# Output model is a standard HuggingFace masked-LM checkpoint usable with
+# biembed-word-align, biembed-similarity, or any HF downstream task.
+
+model: ai4bharat/IndicBERTv2-MLM-Sam-TLM
+output: ${BHAASHIK_LOWRES_DATA_ROOT}/models/biembed/bho-hin/joint
+
+src_lang: bho
+tgt_lang: hin
+
+data:
+  src_corpus: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/bho/train.txt
+  tgt_corpus: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/monolingual/hin/train.txt
+  parallel_src: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/bho-hin/train.bho
+  parallel_tgt: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/bho-hin/train.hin
+  # Optional: pre-computed word alignments (e.g., from fast_align or biembed-word-align)
+  pharaoh_file: ${BHAASHIK_LOWRES_DATA_ROOT}/corpora/nllb/bho-hin/train.pharaoh
+
+loss_weights:
+  src_mlm: 0.25
+  tgt_mlm: 0.25
+  alignment: 0.40
+  word_align: 0.10    # only used when pharaoh_file is set
+
+alignment:
+  loss: tlm              # "tlm" or "contrastive"
+  temperature: 0.07      # for contrastive loss only
+
+training:
+  epochs: 5
+  batch_size: 16
+  grad_accum: 2
+  learning_rate: 2.0e-5
+  warmup_steps: 500
+  fp16: true
+  save_steps: 1000
+  save_total_limit: 2
+  seed: 42
+  max_seq_length: 128

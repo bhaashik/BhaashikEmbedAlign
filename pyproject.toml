@@ -217,6 +217,8 @@ biembed-repair-corpus = "bilingual_embeddings.corpus_repair_cli:repair_corpus_co
 biembed-langid = "bilingual_embeddings.langid_cli:langid_command"
 biembed-similarity = "bilingual_embeddings.similarity_cli:similarity_command"
 biembed-word-align = "bilingual_embeddings.word_align_cli:word_align_command"
+biembed-merge-models = "bilingual_embeddings.merge_models_cli:merge_models_command"
+biembed-joint-train = "bilingual_embeddings.joint_train_cli:joint_train_command"
 
 [tool.setuptools]
 include-package-data = true
