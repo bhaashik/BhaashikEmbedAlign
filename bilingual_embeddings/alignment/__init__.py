@@ -12,6 +12,14 @@ from bilingual_embeddings.alignment.mapping import (
 )
 from bilingual_embeddings.alignment.concentration_loss import concentration_loss
 from bilingual_embeddings.alignment.supervision import lexical_alignment_loss
+from bilingual_embeddings.alignment.null_align import (
+    reduce_null_alignments,
+    reduce_null_alignments_file,
+    pharaoh_to_a3_sentence,
+    BHAASHIK_ALIGN_AVAILABLE,
+    GIZAPPA3FinalFile,
+    GIZAPPUtils,
+)
 
 try:
     from bilingual_embeddings.alignment.dedicated_layer import (
@@ -64,5 +72,11 @@ __all__ = [
     "ProcrustesRefiner",
     "CSLSMatcher",
     "Discriminator",
-    "ADVERSARIAL_AVAILABLE"
+    "ADVERSARIAL_AVAILABLE",
+    "reduce_null_alignments",
+    "reduce_null_alignments_file",
+    "pharaoh_to_a3_sentence",
+    "BHAASHIK_ALIGN_AVAILABLE",
+    "GIZAPPA3FinalFile",
+    "GIZAPPUtils",
 ]
