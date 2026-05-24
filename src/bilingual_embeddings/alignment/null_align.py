@@ -81,7 +81,7 @@ def _try_import_bhaashik_align():
     # BhaashikPyAlign lives in the sibling directory ../BhaashikPyAlign relative
     # to the Bhaashik-Projects-Shortlist workspace root.
     _sibling = os.path.normpath(
-        os.path.join(os.path.dirname(__file__), "..", "..", "..", "BhaashikPyAlign", "src")
+        os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "BhaashikPyAlign", "src")
     )
     if os.path.isdir(_sibling) and _sibling not in sys.path:
         sys.path.insert(0, _sibling)

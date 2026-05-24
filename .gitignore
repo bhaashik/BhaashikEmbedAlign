@@ -103,3 +103,4 @@ db.sqlite3
 media/
 staticfiles/
 /scratch/
+/BilingualEmbeddings/

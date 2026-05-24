@@ -1,6 +1,6 @@
 """Namespace smoke tests for all public import surfaces.
 
-Verifies that the four package aliases all expose the same objects and that
+Verifies that the three package aliases all expose the same objects and that
 no heavy dependencies (torch, transformers) are loaded by a bare import.
 Does NOT test functionality — only importability and object identity.
 
@@ -8,7 +8,6 @@ Import surface hierarchy:
   bhaashik.embeddings  — BhaashikKit ecosystem public surface
   biembed              — primary researcher/developer alias
   bilingual_embeddings — implementation and compatibility path
-  bi_embed             — legacy compat alias
 """
 
 import subprocess
@@ -46,15 +45,6 @@ class TestTopLevelImports:
         from bhaashik.embeddings import EmbeddingPipeline
         assert isinstance(EmbeddingPipeline, type)
 
-    def test_bi_embed_config(self):
-        from bi_embed import Config
-        assert isinstance(Config, type)
-
-    def test_bi_embed_pipeline(self):
-        from bi_embed import EmbeddingPipeline
-        assert isinstance(EmbeddingPipeline, type)
-
-
 class TestObjectIdentity:
     """All aliases must resolve to the same underlying objects."""
 
@@ -65,11 +55,6 @@ class TestObjectIdentity:
 
     def test_config_identity_bhaashik_vs_biembed(self):
         from bhaashik.embeddings import Config as A
-        from biembed import Config as B
-        assert A is B
-
-    def test_config_identity_bi_embed_vs_biembed(self):
-        from bi_embed import Config as A
         from biembed import Config as B
         assert A is B
 
@@ -170,9 +155,6 @@ class TestLazyImport:
 
     def test_bare_import_biembed_no_torch(self):
         _assert_lazy("import biembed")
-
-    def test_bare_import_bi_embed_no_torch(self):
-        _assert_lazy("import bi_embed")
 
     def test_bare_import_bilingual_embeddings_no_torch(self):
         _assert_lazy("import bilingual_embeddings")

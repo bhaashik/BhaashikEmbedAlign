@@ -27,33 +27,46 @@ pytest tests/test_config.py::test_config_creation -v  # Run specific test
 pytest -m "not slow"                            # Skip slow tests
 
 # Code quality (line-length = 100)
-black biembed/ bilingual_embeddings/   # Format
-flake8 biembed/ bilingual_embeddings/  # Lint
-mypy biembed/ bilingual_embeddings/    # Type check
+black src/ tests/   # Format
+flake8 src/ tests/  # Lint
+mypy src/           # Type check
+```
+
+## Repository Layout
+
+```
+pyproject.toml          — single build configuration (no setup.py / requirements*.txt)
+src/
+  bilingual_embeddings/ — implementation package (all real code lives here)
+  biembed/              — canonical short alias (redirects __path__ to bilingual_embeddings/)
+  bhaashik/             — shared Bhaashik namespace package
+    embeddings/         — BhaashikKit public surface (redirects to bilingual_embeddings/)
+tests/                  — pytest suite
+scripts/                — evaluation and training helpers
+docs/                   — user-facing guides
+notebooks/              — Jupyter notebooks
+scratch/
+  legacy_code/          — retired code (bi_embed, old build files, one-off scripts)
+  legacy_docs/          — retired planning and session documents
 ```
 
 ## Architecture Overview
 
-Version is 5.1.0 in both `pyproject.toml` and `bilingual_embeddings/__init__.py`. Python 3.8-3.12 supported; conda environment pins Python 3.10.
+Version is 5.1.0 in both `pyproject.toml` and `src/bilingual_embeddings/__init__.py`. Python 3.8-3.12 supported; conda environment pins Python 3.10.
 
 ### Package Aliases
 
-Four package names all resolve to the same implementation in `bilingual_embeddings/`:
+Three package names all resolve to the same implementation in `src/bilingual_embeddings/`:
 
 | Package | Role | Use when |
 |---|---|---|
 | `bhaashik.embeddings` | BhaashikKit ecosystem public surface | Integrating with the BhaashikKit toolchain |
 | `biembed` | Canonical short alias | Researcher/developer scripts, notebooks, new code |
-| `bi_embed` | Compatibility alias | Legacy code only |
 | `bilingual_embeddings` | Implementation tree | Internal imports, tests against internals |
 
-Compatibility policy (mirrors BhaashikKit convention):
-- `bhaashik.embeddings` — documented public import for BhaashikKit ecosystem
-- `biembed` — preferred import for researchers and developers
-- `bilingual_embeddings` — implementation / compatibility path
-- `bi_embed` — legacy alias, not for new code
+`bi_embed` has been retired to `scratch/legacy_code/` — do not introduce new imports from it.
 
-Always add new code to `bilingual_embeddings/`; all aliases pick it up automatically via `__path__` redirect.
+Always add new code to `src/bilingual_embeddings/`; all aliases pick it up automatically via `__path__` redirect.
 
 ### Main Entry Points
 
@@ -65,7 +78,7 @@ pipeline = EmbeddingPipeline(config)
 results = pipeline.run()
 ```
 
-### Core Pipeline Flow (`biembed/core/pipeline.py`)
+### Core Pipeline Flow (`src/bilingual_embeddings/core/pipeline.py`)
 
 The central workflow trains bilingual embeddings from parallel data and produces aligned cross-lingual representations:
 
@@ -141,7 +154,7 @@ These are separate systems; `RepairConfig` does not use YAML files.
 
 ## CLI Architecture
 
-**Dispatcher pattern** with one top-level command and direct entry points:
+**Dispatcher pattern** with one top-level command and direct entry points (all use `biembed-` prefix):
 
 ```bash
 biembed <subcommand>               # Top-level dispatcher
@@ -149,21 +162,23 @@ biembed-repair-corpus              # Corpus repair
 biembed-langid                     # Language identification per line
 biembed-similarity                 # Bilingual sentence-pair similarity
 biembed-word-align                 # Neural word alignment
-biembed-train / be-train           # Song et al. (2020): DAPT → NMT → alignment layer training
+biembed-train                      # Song et al. (2020): DAPT → NMT → alignment layer training
 biembed-align                      # Learn linear/orthogonal mapping from paired .npy matrices
 biembed-evaluate                   # Evaluate generated bilingual dictionaries
 biembed-clean-corpus               # Clean mono/parallel corpora using language ID
+biembed-merge-models               # Merge bilingual models
+biembed-joint-train                # Joint training pipeline
 ```
 
-All public entry points are named for `biembed` in `pyproject.toml` `[project.scripts]`. The implementation modules still live under `bilingual_embeddings/` for compatibility:
-- `bilingual_embeddings/cli.py` — dispatcher + train_command
-- `bilingual_embeddings/alignment_cli.py` — `biembed-align` and `be-align`
-- `bilingual_embeddings/evaluate_cli.py` — `biembed-evaluate` and `be-evaluate`
-- `bilingual_embeddings/clean_corpus_cli.py` — `biembed-clean-corpus` and `be-clean-corpus`
-- `bilingual_embeddings/corpus_repair_cli.py` — corpus repair
-- `bilingual_embeddings/langid_cli.py` — `biembed-langid` and `be-langid`
-- `bilingual_embeddings/similarity_cli.py` — `biembed-similarity` and `be-similarity`
-- `bilingual_embeddings/word_align_cli.py` — `biembed-word-align` and `be-word-align`
+`be-*` and `bhaashik-*` command prefixes are retired. All entry points are in `pyproject.toml` `[project.scripts]`. Implementation modules:
+- `src/bilingual_embeddings/cli.py` — dispatcher + train_command
+- `src/bilingual_embeddings/alignment_cli.py` — `biembed-align`
+- `src/bilingual_embeddings/evaluate_cli.py` — `biembed-evaluate`
+- `src/bilingual_embeddings/clean_corpus_cli.py` — `biembed-clean-corpus`
+- `src/bilingual_embeddings/corpus_repair_cli.py` — `biembed-repair-corpus`
+- `src/bilingual_embeddings/langid_cli.py` — `biembed-langid`
+- `src/bilingual_embeddings/similarity_cli.py` — `biembed-similarity`
+- `src/bilingual_embeddings/word_align_cli.py` — `biembed-word-align`
 
 ### New CLI Tools (v2.1)
 
@@ -295,7 +310,7 @@ In `langid/cleaners.py` (`IndicLangDetector`) and `langid/indic_markers.py`. Sta
 
 `IndicLangDetector` has the same interface as standard langid: `identify(text) → (lang_code, confidence)`. Also handles WX-to-Devanagari conversion and per-line source/target swap detection.
 
-See `CORPUS_REPAIR_GUIDE.md` for full documentation.
+See `docs/CORPUS_REPAIR_GUIDE.md` for full documentation.
 
 ## Data Formats
 

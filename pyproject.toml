@@ -187,24 +187,7 @@ Changelog = "https://github.com/bhaashik/BilingualEmbeddings/releases"
 
 [project.scripts]
 bilingual-embeddings = "bilingual_embeddings.cli:main"
-bhaashik-embeddings = "bilingual_embeddings.cli:main"
 biembed = "bilingual_embeddings.cli:main"
-be-train = "bilingual_embeddings.cli:train_command"
-be-align = "bilingual_embeddings.alignment_cli:align_command"
-be-anchors = "bilingual_embeddings.anchors_cli:anchors_command"
-be-evaluate = "bilingual_embeddings.evaluate_cli:evaluate_command"
-be-tokenizer = "bilingual_embeddings.tokenizer_cli:tokenizer_command"
-be-clean-corpus = "bilingual_embeddings.clean_corpus_cli:clean_corpus_command"
-be-indic-normalize = "bilingual_embeddings.indic_normalize_cli:indic_normalize_command"
-be-lexicon = "bilingual_embeddings.lexicon_cli:lexicon_command"
-be-repair-corpus = "bilingual_embeddings.cli:repair_corpus_command"
-be-langid = "bilingual_embeddings.langid_cli:langid_command"
-be-similarity = "bilingual_embeddings.similarity_cli:similarity_command"
-be-word-align = "bilingual_embeddings.word_align_cli:word_align_command"
-bhaashik-repair-corpus = "bilingual_embeddings.corpus_repair_cli:repair_corpus_command"
-bhaashik-langid = "bilingual_embeddings.langid_cli:langid_command"
-bhaashik-similarity = "bilingual_embeddings.similarity_cli:similarity_command"
-bhaashik-word-align = "bilingual_embeddings.word_align_cli:word_align_command"
 biembed-train = "bilingual_embeddings.cli:train_command"
 biembed-align = "bilingual_embeddings.alignment_cli:align_command"
 biembed-anchors = "bilingual_embeddings.anchors_cli:anchors_command"
@@ -224,9 +207,8 @@ biembed-joint-train = "bilingual_embeddings.joint_train_cli:joint_train_command"
 include-package-data = true
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["bilingual_embeddings*", "bhaashik*", "biembed*", "bi_embed*"]
-exclude = ["tests*", "examples*", "docs*", "references*"]
+where = ["src"]
+exclude = ["tests*", "examples*", "docs*", "references*", "scratch*"]
 
 [tool.setuptools.package-data]
 bilingual_embeddings = [
@@ -271,6 +253,7 @@ skip = [".git", ".tox", "build", "dist", ".eggs", "references"]
 [tool.pytest.ini_options]
 minversion = "7.0"
 testpaths = ["tests"]
+pythonpath = ["src"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
@@ -303,7 +286,7 @@ filterwarnings = [
 # Coverage configuration
 [tool.coverage.run]
 branch = true
-source = ["bilingual_embeddings", "biembed", "bi_embed"]
+source = ["bilingual_embeddings", "biembed"]
 omit = [
     "*/tests/*",
     "*/examples/*",

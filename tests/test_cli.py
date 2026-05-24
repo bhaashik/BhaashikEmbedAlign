@@ -54,12 +54,10 @@ class TestCLIImports:
         from bhaashik.embeddings import Config, EmbeddingPipeline
         from bhaashik.embeddings.core import Config as CoreConfig
         from biembed import Config as BiEmbedConfig
-        from bi_embed import Config as BiEmbedCompatConfig
 
         assert callable(EmbeddingPipeline)
         assert Config is CoreConfig
         assert Config is BiEmbedConfig
-        assert Config is BiEmbedCompatConfig
 
 
 class TestCLIDispatcher:
