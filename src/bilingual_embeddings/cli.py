@@ -82,21 +82,20 @@ def train_command() -> None:
         import importlib.util
         from pathlib import Path
 
-        script_path = Path(__file__).resolve().parent.parent / "scripts" / "train_bilingual_transformer.py"
+        script_path = Path(__file__).resolve().parent.parent.parent / "scripts" / "train_bilingual_transformer.py"
         if script_path.exists():
             spec = importlib.util.spec_from_file_location(
                 "train_bilingual_transformer", str(script_path)
             )
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
-            # Replace program name so argparse shows 'be-train'
-            sys.argv[0] = "be-train"
+            sys.argv[0] = "biembed-train"
             mod.main()
         else:
             # Fallback: direct import (works when package is pip-installed)
-            sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
             from scripts.train_bilingual_transformer import main as _train_main
-            sys.argv[0] = "be-train"
+            sys.argv[0] = "biembed-train"
             _train_main()
     except ImportError as exc:
         print(

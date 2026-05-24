@@ -138,7 +138,7 @@ for a full explanation of test markers and progressive installation.
 
 ### NLLB Parallel Data (for bilingual transformer training)
 
-The `be-train` pipeline uses NLLB parallel data from OPUS.
+The `biembed-train` pipeline uses NLLB parallel data from OPUS.
 Download the language pairs you need:
 
 ```bash
@@ -180,9 +180,9 @@ These models are downloaded automatically the first time you run a command that 
 
 | Model | Size | Downloaded by | Cache location |
 |-------|------|---------------|----------------|
-| `google/muril-base-cased` | ~900 MB | `be-train` Phase 1 | `$BASE_DIR/cache/huggingface/hub/` |
-| `aneuraz/awesome-align-with-co` | ~680 MB | `be-word-align` | `$BASE_DIR/cache/huggingface/hub/` |
-| `sentence-transformers/LaBSE` | ~1.9 GB | `be-similarity --model labse` | `$BASE_DIR/cache/huggingface/hub/` |
+| `google/muril-base-cased` | ~900 MB | `biembed-train` Phase 1 | `$BASE_DIR/cache/huggingface/hub/` |
+| `aneuraz/awesome-align-with-co` | ~680 MB | `biembed-word-align` | `$BASE_DIR/cache/huggingface/hub/` |
+| `sentence-transformers/LaBSE` | ~1.9 GB | `biembed-similarity --model labse` | `$BASE_DIR/cache/huggingface/hub/` |
 | `fasttext/lid.176.bin` | ~900 KB | `setup_project.py --models` | `$BASE_DIR/models/fasttext/` |
 
 Pre-download MuRIL before a training run (useful on HPC with no outbound internet on compute nodes):
@@ -291,26 +291,71 @@ Estimated total training times for a full 3-phase run on mai-hin (~550 K pairs):
 
 ## 6. Other CLIs (no training required)
 
+### Language identification
+
 ```bash
-# Language identification (rule-based Indic detector)
+# Rule-based Indic detector (no model download needed)
 biembed-langid --input corpus.txt --backend indic --src-lang mai --tgt-lang hin
 
-# Sentence-pair similarity (LaBSE — auto-downloads ~1.9 GB on first run)
+# Standard langid, filter to keep only Hindi lines
+biembed-langid --input mixed.txt --filter-lang hi --keep-only --output hi_only.txt
+```
+
+### Sentence-pair similarity
+
+```bash
+# LaBSE (auto-downloads ~1.9 GB on first run) — threshold filters low-quality pairs
 biembed-similarity --src src.txt --tgt tgt.txt --model labse --threshold 0.5 --stats
 
-# Neural word alignment (awesome-align — auto-downloads ~680 MB on first run)
-biembed-word-align --src src.txt --tgt tgt.txt --device cuda --output alignments.txt
+# Faster: project-trained FastText + Procrustes (no GPU needed)
+biembed-similarity --src bho.txt --tgt hin.txt --model bilingual \
+    --src-emb models/bilingual/bho-hin/fasttext.bho.bin \
+    --tgt-emb models/bilingual/bho-hin/fasttext.hi.bin \
+    --mapping models/bilingual/bho-hin/procrustes.bho-hi.npz
+```
 
-# Parallel corpus repair
+### Neural word alignment (new A3.final + NULL-reduction in v5.3)
+
+```bash
+# Basic: Pharaoh output to stdout (auto-downloads awesome-align ~680 MB on first run)
+biembed-word-align --src bho.txt --tgt hin.txt
+
+# GPU + A3.final output
+biembed-word-align --src bho.txt --tgt hin.txt --device cuda \
+    --format a3 --output alignments.A3.final
+
+# A3.final with NULL-alignment reduction (recovers auxiliaries in verbal complexes)
+biembed-word-align --src bho.txt --tgt hin.txt --format a3 --reduce-nulls \
+    --null-reduce-strategy span --output alignments.A3.final
+
+# Post-process an existing mgiza++ A3.final without re-running the aligner
+biembed-word-align --a3-input mgiza.A3.final --reduce-nulls \
+    --null-reduce-strategy span --null-reduce-window 3 \
+    --output reduced.A3.final
+```
+
+> See [WORD_ALIGN_GUIDE.md](WORD_ALIGN_GUIDE.md) for a full explanation of NULL-alignment reduction strategies and A3.final format.
+
+### Parallel corpus repair
+
+```bash
+# Single file
 biembed-repair-corpus -i corpus.txt -s mai -t hin
 
-# Merge two models into a bilingual initialization (new in v5.2)
+# Directory: auto-pair files, DP alignment, merge output
+biembed-repair-corpus -d corpora/ -s bho -t hin --alignment-method dp --merge
+```
+
+### Model merge + joint training (new in v5.2)
+
+```bash
+# Merge two monolingual models into a bilingual initialisation
 biembed-merge-models \
     --src-model ai4bharat/IndicBERTv2-MLM-Sam-TLM \
     --tgt-model google/muril-base-cased \
     --output models/merged/bho-hin --strategy src_base
 
-# Joint bilingual training — single loop, no NMT decoder (new in v5.2)
+# Joint bilingual training on the merged model (single loop, no NMT decoder)
 biembed-joint-train \
     --model models/merged/bho-hin \
     --parallel-src corpora/bho-hin/train.bho \
@@ -325,7 +370,8 @@ biembed-joint-train \
 
 - Full installation details: [INSTALLATION.md](INSTALLATION.md)
 - Hardware-specific setup: [SETUP_GUIDE.md](SETUP_GUIDE.md)
-- Low-resource Indic alignment: [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md)
+- Word alignment + NULL reduction: [WORD_ALIGN_GUIDE.md](WORD_ALIGN_GUIDE.md)
+- Low-resource Indic alignment: [scripts/indic_lowres_alignment.md](../scripts/indic_lowres_alignment.md)
 - Corpus repair guide: [CORPUS_REPAIR_GUIDE.md](CORPUS_REPAIR_GUIDE.md)
 - Language ID guide: [LANGID_GUIDE.md](LANGID_GUIDE.md)
 - Adversarial alignment: [ADVERSARIAL_ALIGNMENT_GUIDE.md](ADVERSARIAL_ALIGNMENT_GUIDE.md)

@@ -1,50 +1,36 @@
-"""CLI entry point for neural word alignment (``biembed-word-align``).
-
-.. deprecated::
-    ``biembed-word-align`` is a pipeline-internal convenience tool.  For standalone
-    word alignment — including this backend (awesome-align / mBERT), fast_align,
-    and the Song et al. (2020) dedicated AlignmentLayer trained by ``be-train`` —
-    use **BhaashiPyAlign** (the canonical Bhaashik-ecosystem alignment project)::
-
-        bhaashik-align sentence --src "the cat" --tgt "le chat"
-        bhaashik-align file --src-file src.txt --tgt-file tgt.txt --output-dir out/
-        bhaashik-align sentence --aligner transformer \\
-            --checkpoint models/mai-hin/align --src "…" --tgt "…"
-
-    ``biembed-word-align`` will remain for pipeline compatibility but may be removed in
-    a future major version.
+"""CLI entry point for neural word alignment (biembed-word-align).
 
 Aligns words between source and target sentences using the awesome-align model
-(fine-tuned mBERT) and outputs Pharaoh-format (``0-0 1-2 2-1``) or A3.final
-alignments.
+(fine-tuned mBERT, checkpoint aneuraz/awesome-align-with-co) and outputs
+Pharaoh-format (0-0 1-2 2-1), tab-separated, or GIZA++ A3.final alignments.
 
-The ``aneuraz/awesome-align-with-co`` checkpoint is downloaded automatically from
-HuggingFace on first use.
+The HuggingFace checkpoint is downloaded automatically (~680 MB) on first use.
+A3.final I/O requires BhaashikPyAlign (../BhaashikPyAlign) to be accessible.
 
-Usage examples::
+Usage examples:
 
-    # Align a sentence pair file using the default model on CPU
-    biembed-word-align --src src.txt --tgt tgt.txt
+    # Align a sentence pair file — outputs Pharaoh to stdout
+    biembed-word-align --src bho.txt --tgt hin.txt
 
-    # Use GPU for faster processing
-    biembed-word-align --src src.txt --tgt tgt.txt --device cuda
+    # GPU for faster processing
+    biembed-word-align --src bho.txt --tgt hin.txt --device cuda
 
-    # Output in GIZA++ A3.final format
-    biembed-word-align --src src.txt --tgt tgt.txt --format a3 --output out.A3.final
+    # GIZA++ A3.final output
+    biembed-word-align --src bho.txt --tgt hin.txt --format a3 --output out.A3.final
 
-    # A3.final output + NULL reduction (adjacency heuristic)
-    biembed-word-align --src src.txt --tgt tgt.txt --format a3 --reduce-nulls \\
+    # A3.final + NULL-alignment reduction (adjacency heuristic)
+    biembed-word-align --src bho.txt --tgt hin.txt --format a3 --reduce-nulls \\
         --output out.A3.final
 
-    # Apply NULL reduction to an existing A3.final file (no AwesomeAligner needed)
+    # NULL reduction on an existing mgiza++ A3.final file (no aligner needed)
     biembed-word-align --a3-input mgiza.A3.final --reduce-nulls \\
         --null-reduce-strategy span --null-reduce-window 3 --output reduced.A3.final
 
-    # Use argmax method (every source word gets exactly one target word)
-    biembed-word-align --src src.txt --tgt tgt.txt --method argmax
+    # argmax method: every source word gets exactly one target alignment
+    biembed-word-align --src bho.txt --tgt hin.txt --method argmax
 
-    # Full TSV output (src \\t tgt \\t pharaoh)
-    biembed-word-align --src src.txt --tgt tgt.txt --format tsv --output out.tsv
+    # Full TSV output  (src TAB tgt TAB pharaoh)
+    biembed-word-align --src bho.txt --tgt hin.txt --format tsv --output out.tsv
 """
 
 from __future__ import annotations
