@@ -1,5 +1,8 @@
 # BilingualEmbeddings — Quick Start
 
+> **Project scope** — [BhaashikEmbedAlign](../README.md#project-scope) learns bilingual embeddings and lexical correspondences from parallel corpora.
+> For links between tokens in individual sentence pairs, see [word alignment](WORD_ALIGN_GUIDE.md).
+
 ## 1. Installation
 
 Choose the method that matches your hardware and workflow.

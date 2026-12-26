@@ -1,8 +1,22 @@
 # BilingualEmbeddings
 
-**v5.2.0** — Part of the [BhaashikKit](https://github.com/bhaashik) ecosystem.
+## Project scope
 
-BilingualEmbeddings builds custom bilingual word embeddings for low-resource language pairs from parallel corpora. It is focused on Indic languages (Bhojpuri, Maithili, Magahi, and related languages paired with Hindi) and provides a complete pipeline: corpus repair → embedding training → cross-lingual alignment → dictionary induction → evaluation.
+**BhaashikEmbedAlign builds and evaluates bilingual word representations.**
+Use this repository to repair parallel corpora, identify languages, train
+embeddings, map two embedding spaces into a shared space, induce bilingual
+dictionaries and predict word links within sentence pairs. The main focus
+is low-resource Indic language pairs such as Bhojpuri–Hindi, Maithili–Hindi
+and Magahi–Hindi.
+
+| If you need to… | Start here |
+| --- | --- |
+| Learn which words correspond across a corpus | Follow the [embedding quick start](docs/QUICKSTART.md) for training and dictionary induction. |
+| Locate corresponding words in a particular sentence pair | Follow the [word alignment guide](docs/WORD_ALIGN_GUIDE.md). PyAlign also offers automatic word alignment. |
+| Inspect and correct predictions by hand | Open explicit-NULL A3 in the [PyAlign reviewer](https://github.com/bhaashik/BhaashikPyAlign/blob/refactor/reconcile-pyalign/docs/REVIEW.md). |
+| Adapt a translation model | Use [BhaashikMTFinetuning](https://github.com/bhaashik/BhaashikMTFinetuning) with parallel sentence pairs. Embeddings and word links are optional. |
+
+**v5.2.0** — Part of the [BhaashikKit](https://github.com/bhaashik) ecosystem.
 
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

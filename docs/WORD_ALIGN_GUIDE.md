@@ -1,5 +1,9 @@
 # Word Alignment Guide
 
+> **Project scope** — This [EmbedAlign](../README.md#project-scope) workflow predicts links within existing sentence pairs.
+> To correct them manually, export explicit-NULL A3 and open it in the [PyAlign reviewer](https://github.com/bhaashik/BhaashikPyAlign/blob/refactor/reconcile-pyalign/docs/REVIEW.md).
+> Preserve token boundaries during exchange because links refer to positions.
+
 `biembed-word-align` aligns words between source and target sentences using
 [awesome-align](https://github.com/neulab/awesome-align) (fine-tuned mBERT,
 checkpoint `aneuraz/awesome-align-with-co`).  It outputs Pharaoh format,
