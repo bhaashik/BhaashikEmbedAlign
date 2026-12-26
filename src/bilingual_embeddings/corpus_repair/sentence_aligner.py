@@ -156,11 +156,29 @@ class DPSentenceAligner:
     # DP alignment core
     # ------------------------------------------------------------------
 
+    def align_path(self, source, target, detect_reversals=False):
+        """Return the full path including gaps, indexed into original inputs."""
+        order = list(range(len(target)))
+        if not source or not target:
+            matrix = np.empty((len(source), len(target)))
+        else:
+            matrix = np.asarray(self.scorer.compute_similarity_matrix(source, target))
+            if matrix.shape != (len(source), len(target)) or not np.isfinite(matrix).all():
+                raise ValueError("Invalid sentence similarity matrix")
+            if detect_reversals:
+                blocks = self._detect_block_reversals(source, target, matrix)
+                _, order = self._fix_block_reversals(source, order, blocks)
+                matrix = matrix[:, order]
+        path = self._dp_align(source, target, matrix, keep_gaps=True)
+        return [(si, tuple(order[j] for j in ti), float(score), kind)
+                for si, ti, score, kind in path]
+
     def _dp_align(
         self,
         src_sents: List[str],
         tgt_sents: List[str],
         sim_matrix: np.ndarray,
+        keep_gaps: bool = False,
     ) -> List[Tuple[Tuple[int, ...], Tuple[int, ...], float, str]]:
         """Run dynamic programming to find the optimal alignment path.
 
@@ -247,6 +265,8 @@ class DPSentenceAligner:
             i, j = pi, pj
 
         alignment.reverse()
+        if keep_gaps:
+            return alignment
 
         # Filter out pure gap entries (keep only pairs with both sides)
         filtered = [

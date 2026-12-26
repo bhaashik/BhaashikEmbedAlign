@@ -104,3 +104,8 @@ media/
 staticfiles/
 /scratch/
 /BilingualEmbeddings/
+
+# Keep the corpus loader package tracked while excluding local datasets.
+!src/bilingual_embeddings/data/
+src/bilingual_embeddings/data/*
+!src/bilingual_embeddings/data/*.py

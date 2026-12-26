@@ -1,0 +1,48 @@
+# Sentence alignment for parallel corpus preparation
+
+Use [PyAlign's importer](https://github.com/bhaashik/BhaashikPyAlign/blob/refactor/reconcile-pyalign/docs/PARALLEL.md)
+to prepare `bhaashik.parallel/1` JSONL. This step needs NumPy and no model
+downloads. After installing EmbedAlign use a new output filename per run.
+
+```sh
+biembed-sentence-align prepared/proposals.jsonl line.jsonl --method line
+biembed-sentence-align prepared/proposals.jsonl dp.jsonl --method dp
+```
+
+From a source checkout the equivalent module is
+`PYTHONPATH=src python -m bilingual_embeddings.corpus_repair.proposals`.
+
+- **Preserve** keeps existing pairs and word links. Use this for previously
+  annotated input. Realignment refuses rows with word links or predictions.
+- **Line** is the default. It pairs segments in order and records any gaps.
+- **DP** uses the existing global aligner for 1:1, 1:2, 2:1, 1:0 and 0:1
+  proposals. Explicit blank fields form boundaries. Optional `--reversals`
+  enables contiguous block reversal detection. The path records original
+  target positions even after reordering. Batches split on document, paragraph,
+  corpus, language or provenance changes. The default matrix cap is one
+  million cells per block.
+
+DP starts with the ratio of shorter to longer character length. An optional
+`--glossary glossary.json` maps individual source words to target words.
+With dictionary hits, lexical overlap contributes 65% and length 35%.
+Without hits the glossary scorer halves the length score. To use trained
+embeddings, pass a loaded BilingualSentenceScorer as
+`SentenceScores(embeddings=scorer)` to `align(rows, "dp", scorer=...)`
+in `bilingual_embeddings.corpus_repair.proposals`. That blend gives cosine
+similarity 70% weight. You can also inject a custom scorer implementing
+`compute_similarity_matrix`. Record the model revision with each experiment.
+
+Scores are heuristic, not calibrated translation probabilities. The
+`--threshold` option (default 0.55) flags weak matches for review. No
+proposals are approved here. Realigned IDs derive from ordered segment IDs.
+Keep the original preparation bundle for raw files and extra input metadata.
+The command reports diagnostic counts and records its input and glossary
+hashes. Open the output in PyAlign and inspect the review queues.
+
+The original `DPSentenceAligner.align` API is unchanged. Use `align_path`
+for ordered steps with gaps and original indices. The pipeline's
+`bilingual_embeddings.data.loaders` readers return whitespace-tokenized
+training data. Parallel input accepts JSONL, two-column TSV/CSV, spaced
+triple bars or a source/target path mapping. Incomplete pairs raise an
+error before training. Comparable text uses a line per document or one
+text file per document in a directory.

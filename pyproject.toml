@@ -186,6 +186,7 @@ Issues = "https://github.com/bhaashik/BilingualEmbeddings/issues"
 Changelog = "https://github.com/bhaashik/BilingualEmbeddings/releases"
 
 [project.scripts]
+biembed-sentence-align = "bilingual_embeddings.corpus_repair.proposals:main"
 bilingual-embeddings = "bilingual_embeddings.cli:main"
 biembed = "bilingual_embeddings.cli:main"
 biembed-train = "bilingual_embeddings.cli:train_command"

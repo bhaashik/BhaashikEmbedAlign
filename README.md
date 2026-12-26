@@ -2,6 +2,8 @@
 
 ## Project scope
 
+See [sentence alignment for MT preparation](docs/SENTENCE_ALIGNMENT.md) for line and dynamic-programming proposals.
+
 **BhaashikEmbedAlign builds and evaluates bilingual word representations.**
 Use this repository to repair parallel corpora, identify languages, train
 embeddings, map two embedding spaces into a shared space, induce bilingual
