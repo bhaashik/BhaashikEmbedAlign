@@ -46,3 +46,25 @@ training data. Parallel input accepts JSONL, two-column TSV/CSV, spaced
 triple bars or a source/target path mapping. Incomplete pairs raise an
 error before training. Comparable text uses a line per document or one
 text file per document in a directory.
+
+## Checking direction and recovering omissions
+
+```sh
+biembed-sentence-align prepared/proposals.jsonl checked.jsonl --method preserve --check-direction
+biembed-sentence-align prepared/proposals.jsonl gaps.jsonl --method dp --gap-aware --band 24 --check-direction
+```
+
+Start with preserve for human-aligned data. For Hindi paired with Bhojpuri,
+Maithili or Magahi in either order (hin, bho, mai, mag with optional script
+suffix), distinct marker votes are recorded under `parallel.direction`.
+Both sides must agree with at least three total votes for a confident label.
+Reversed, mixed and uncertain results add review flags. Short text, names
+and shared vocabulary often give insufficient evidence. Unsupported pairs
+pass through. No text or language tags are swapped.
+
+Gap-aware DP scores neighbouring joins and explicit one-sided omissions
+using length, character overlap, numerals and the configured sentence scorer.
+It is monotonic and incompatible with reversals. Review gap rows before
+export. Shared spelling can favour incorrect matches, especially in noisy
+documents. The band follows relative position and is limited to one million
+cells. Split long documents at known boundaries. Both checks are opt-in.

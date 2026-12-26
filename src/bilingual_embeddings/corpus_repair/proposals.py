@@ -12,6 +12,8 @@ import unicodedata
 
 import numpy as np
 
+from .direction import annotate
+from .gaps import gap_path
 from .sentence_aligner import DPSentenceAligner
 
 SIDES = ("source", "target")
@@ -100,14 +102,25 @@ def validate(rows, prepared=False):
 
 
 def align(
-    rows, method="line", scorer=None, threshold=0.55, reversals=False, max_cells=1000000
+    rows,
+    method="line",
+    scorer=None,
+    threshold=0.55,
+    reversals=False,
+    max_cells=1000000,
+    *,
+    gap_aware=False,
+    band=24,
+    check_direction=False,
 ):
     """Preserve existing links or explicitly opt into local realignment."""
     expected = validate(rows, prepared=method != "preserve")
     if not expected or not math.isfinite(threshold):
         raise ValueError("Empty input or invalid threshold")
+    if gap_aware and (method != "dp" or reversals):
+        raise ValueError("Gap-aware alignment needs dp without block reversal")
     if method == "preserve":
-        return rows
+        return annotate(rows) if check_direction else rows
     if method not in ("line", "dp"):
         raise ValueError("Choose preserve, line or dp")
     scorer = scorer or SentenceScores()
@@ -130,6 +143,8 @@ def align(
                 )
                 for i, j in zip_longest(range(len(a)), range(len(b)))
             ]
+        elif gap_aware:
+            path = gap_path(a, b, scorer, band, max_cells)
         else:
             if (len(a) + 1) * (len(b) + 1) > max_cells:
                 raise ValueError(
@@ -139,6 +154,18 @@ def align(
         reordered = [j for _, indices, _, _ in path for j in indices] != list(
             range(len(tgt))
         )
+        inherited = {
+            s["id"]: {
+                f
+                for f in r["parallel"]["flags"]
+                if f == "duplicate-document"
+                or f.endswith("-language")
+                or f.startswith("direction-")
+            }
+            for r in block
+            for k in SIDES
+            for s in r["parallel"][k]
+        }
         for si, ti, score, _ in path:
             parts = {"source": [src[i] for i in si], "target": [tgt[j] for j in ti]}
             key = json.dumps([[s["id"] for s in parts[k]] for k in SIDES])
@@ -148,7 +175,11 @@ def align(
             for k in SIDES:
                 row[k] = " ".join(s["text"].strip() for s in parts[k])
             x, y = row["source"], row["target"]
-            flags = set()
+            flags = {
+                flag for k in SIDES for seg in parts[k] for flag in inherited[seg["id"]]
+            }
+            if gap_aware and (not si or not ti):
+                flags.add("gap")
             if reordered:
                 flags.add("reordered")
             if not x or not y:
@@ -194,7 +225,7 @@ def align(
     for r in output:
         if counts[r["source"], r["target"]] > 1:
             r["parallel"]["flags"].append("duplicate")
-    return output
+    return annotate(output) if check_direction else output
 
 
 def main():
@@ -203,6 +234,9 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--method", choices=["line", "preserve", "dp"], default="line")
     parser.add_argument("--threshold", type=float, default=0.55)
+    parser.add_argument("--gap-aware", action="store_true")
+    parser.add_argument("--band", type=int, default=24)
+    parser.add_argument("--check-direction", action="store_true")
     parser.add_argument("--reversals", action="store_true")
     parser.add_argument(
         "--glossary", type=Path, help="JSON mapping source words to target words"
@@ -216,7 +250,16 @@ def main():
     ]
     glossary = args.glossary.read_bytes() if args.glossary else None
     scorer = SentenceScores(json.loads(glossary) if glossary is not None else None)
-    result = align(rows, args.method, scorer, args.threshold, args.reversals)
+    result = align(
+        rows,
+        args.method,
+        scorer,
+        args.threshold,
+        args.reversals,
+        gap_aware=args.gap_aware,
+        band=args.band,
+        check_direction=args.check_direction,
+    )
     if args.method != "preserve":
         config = dict(
             input_sha256=hashlib.sha256(data).hexdigest(),
@@ -226,6 +269,8 @@ def main():
                 hashlib.sha256(glossary).hexdigest() if glossary is not None else None
             ),
         )
+        if args.gap_aware:
+            config.update(gap_aware=True, band=args.band)
         for row in result:
             row["parallel"]["config"] = config
     text = "".join(

@@ -105,3 +105,42 @@ def test_pipeline_readers(tmp_path):
     f = tmp_path / "train.jsonl"
     f.write_text(json.dumps(dict(source="go home", target="घर जाओ")) + "\n")
     assert loader.load(f) == pair
+
+
+@pytest.mark.parametrize("lang,text", [("bho","ई बा"),("mai","नहि अछि"),("mag","एगो हइ")])
+def test_direction_is_advisory(lang, text):
+    item = dict(row(1, "यह है", text), source_lang=lang+"_Deva", target_lang="hin_Deva")
+    assert align([item], "preserve") == [item]
+    flagged = align([item], "preserve", check_direction=True)[0]
+    assert flagged["source"] == item["source"]
+    assert "direction-reversed" in flagged["parallel"]["flags"]
+    assert not item["parallel"]["flags"]
+    item.update(source_lang="hin_Deva", target_lang=lang+"_Deva")
+    assert align([item], "preserve", check_direction=True)[0]["parallel"]["direction"]["label"] == "expected"
+
+
+@pytest.mark.parametrize("reverse", [False,True])
+def test_internal_gap(reverse):
+    from bilingual_embeddings.corpus_repair.gaps import gap_path
+    a = ["first sentence", "missing text", "last sentence"]
+    b = a[::2]
+    if reverse:
+        a,b=b,a
+    path = gap_path(a,b,SentenceScores())
+    assert [p[3] for p in path] == ["1:1", "0:1" if reverse else "1:0", "1:1"]
+    for side, items in enumerate([a,b]):
+        assert [i for p in path for i in p[side]] == list(range(len(items)))
+    with pytest.raises(ValueError):
+        gap_path(a,b,SentenceScores(),max_cells=1)
+
+
+def test_gap_proposal_retains_identity_and_warnings():
+    rows = [row(1, "start", "start"), row(2, "omitted", None), row(3, "end", "end")]
+    rows[1]["parallel"]["flags"].append("duplicate-document")
+    proposals = align(rows, "dp", gap_aware=True)
+    gap = proposals[1]
+    assert gap["parallel"]["source"] == rows[1]["parallel"]["source"]
+    assert not gap["parallel"]["target"]
+    assert {"gap", "unmatched", "duplicate-document"} <= set(gap["parallel"]["flags"])
+    with pytest.raises(ValueError):
+        align(rows, "line", gap_aware=True)
