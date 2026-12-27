@@ -100,3 +100,30 @@ cosine similarity (70%) with lexical scoring (30%). When either side has
 no usable vector, lexical scoring receives full weight. Gap-aware DP also
 uses its existing length, overlap and number features. Resource hashes
 travel with proposals. Recheck approval thresholds when changing resources.
+
+## Validate direction and compare resources
+
+PyAlign's **Calibrate direction** dialog accepts preserve proposals with
+markers-v1 evidence. It can export labels and fit a profile locally.
+For independent evaluation, label a second sample from different documents.
+Run the following with the same minimum and precision as in the browser.
+
+```sh
+python -m biembed.corpus_repair.calibration labels.jsonl checked-profile.json --minimum 10 --precision 0.95 --validation heldout.jsonl
+python -m biembed.corpus_repair.benchmark source.txt target.txt dictionary.json vectors.json --blocks 100 --seed 42
+```
+
+Validation rejects shared IDs, document IDs or normalized texts between
+samples. Check calls / samples for coverage and correct / calls for
+agreement. Zero calls means no precision estimate. Inspect missed and
+false reversals separately. Validation labels never influence the fit.
+
+The benchmark expects equal line counts and one sentence per line.
+It samples ten-line blocks without replacement from complete blocks.
+It compares all four resource settings on the same blocks before and
+after deleting one internal target per block. Results include exact
+source-only gap recovery, all proposed source-only gaps, intact 1:1
+positions and surviving 1:1 positions. Output includes file hashes.
+Keep evaluation material out of resource construction. The tool cannot
+infer training provenance. Positional agreement cannot establish translation
+quality. See the [BMM investigation](https://github.com/bhaashik/BhaashikMTFinetuning/blob/refactor/parallel-data/docs/BMM-CORPUS-REPAIR.md).

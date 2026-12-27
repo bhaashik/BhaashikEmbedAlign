@@ -4,6 +4,7 @@ import argparse
 from collections import defaultdict
 import hashlib
 import json
+import unicodedata
 from pathlib import Path
 from .direction import evidence, classify, pair
 
@@ -40,20 +41,66 @@ def fit(rows, minimum=10, precision=0.95):
     return dict(format="direction/1", minimum=minimum, precision=precision, pairs=result)
 
 
+def validate_sample(training, heldout, profile):
+    """Evaluate decisive calls on independently labeled, disjoint examples."""
+
+    def keys(row):
+        yield ("id", row["id"])
+        yield ("document", row["document_id"])
+        for side in ("source", "target"):
+            yield ("text", " ".join(unicodedata.normalize("NFC", row[side]).split()))
+
+    used = {k for row in training for k in keys(row)}
+    seen = set()
+    results = {}
+    for row in heldout:
+        if row["id"] in seen or used.intersection(keys(row)):
+            raise ValueError("Duplicate validation ID or overlap with calibration data")
+        seen.add(row["id"])
+        name = pair(row)
+        if name not in profile["pairs"] or row["label"] not in (
+            "expected",
+            "reversed",
+            "mixed",
+            "uncertain",
+        ):
+            raise ValueError("Missing pair or invalid validation label")
+        result = results.setdefault(
+            name, dict(samples=0, calls=0, correct=0, missed_reversals=0, false_reversals=0)
+        )
+        label = classify(*evidence(row), profile["pairs"][name]["threshold"])
+        result["samples"] += 1
+        result["calls"] += int(label in ("expected", "reversed"))
+        result["correct"] += int(label in ("expected", "reversed") and label == row["label"])
+        result["missed_reversals"] += int(row["label"] == "reversed" and label != "reversed")
+        result["false_reversals"] += int(row["label"] != "reversed" and label == "reversed")
+    if not results:
+        raise ValueError("Empty validation sample")
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("labels", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--minimum", type=int, default=10)
     parser.add_argument("--precision", type=float, default=0.95)
+    parser.add_argument("--validation", type=Path)
     args = parser.parse_args()
     data = args.labels.read_bytes()
+    rows = [json.loads(line) for line in data.splitlines() if line.strip()]
     profile = fit(
-        [json.loads(line) for line in data.splitlines() if line.strip()],
+        rows,
         args.minimum,
         args.precision,
     )
     profile["labels_sha256"] = hashlib.sha256(data).hexdigest()
+    if args.validation:
+        raw = args.validation.read_bytes()
+        profile["validation"] = validate_sample(
+            rows, [json.loads(line) for line in raw.splitlines() if line.strip()], profile
+        )
+        profile["validation_sha256"] = hashlib.sha256(raw).hexdigest()
     with args.output.open("x", encoding="utf8") as stream:
         json.dump(profile, stream, indent=2)
 

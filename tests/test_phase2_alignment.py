@@ -41,3 +41,36 @@ def test_calibrate():
         fit([row, row])
     with pytest.raises(ValueError):
         annotate([dict(row, source_lang="mai")], profile)
+
+
+def test_held_out_comparison():
+    from biembed.corpus_repair.benchmark import compare
+
+    text = [f"word {i}" for i in range(10)]
+    v = WordVectors({"source": {"word": [1]}, "target": {"word": [1]}})
+    report = compare(text, text, {"word": "word"}, v, 1)
+    assert len(report["results"]) == 4
+    for stats in report["results"].values():
+        assert stats == dict(recovered=1, proposed=1, intact=10, surviving=9)
+    with pytest.raises(ValueError):
+        compare(text, [], {}, v, 1)
+
+
+def test_holdout_protection():
+    from biembed.corpus_repair.calibration import validate_sample
+
+    train = dict(
+        id="a",
+        document_id="1",
+        source="ई बा",
+        target="यह है",
+        source_lang="bho",
+        target_lang="hin",
+        label="expected",
+    )
+    check = dict(train, id="b", document_id="2", source="वह था", target="ऊ गइल", label="reversed")
+    profile = fit([train], 1)
+    assert validate_sample([train], [check], profile)["bho-hin"]["correct"] == 1
+    for field in ("id", "document_id", "source", "target"):
+        with pytest.raises(ValueError):
+            validate_sample([train], [dict(check, **{field: train[field]})], profile)
