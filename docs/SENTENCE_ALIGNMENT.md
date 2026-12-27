@@ -193,3 +193,22 @@ anchor. The true origin remains unresolved. Screen with the MT recovery
 command using all reserves before human review. Keep the evidence with
 the group, verify both translations and provenance, and count at most
 one copy in a subsequent reviewed release.
+
+## Development prediction diagnostics
+
+```sh
+python -m biembed.corpus_repair.mt_diagnostics predictions.jsonl
+python -m biembed.corpus_repair.mt_diagnostics predictions.jsonl --nllb /path/to/local/nllb --limit 128
+```
+
+The report counts empty outputs, normalized copies, exact reference
+matches and changes to digit sequences. Compare numeral changes against
+those in the reference. An equivalent number in a different script
+can trigger the check. Direction labels and proposal warnings define
+overlapping diagnostic groups. Sum only disjoint groups. Rows without
+proposal metadata are grouped separately.
+
+With a local NLLB tokenizer and Transformers installed, compare source
+pieces per whitespace word, unknown pieces and over-limit sequences per
+direction. The limit includes language and other special tokens. Counts
+use normalized source text. No checkpoint weights or remote code are needed.
