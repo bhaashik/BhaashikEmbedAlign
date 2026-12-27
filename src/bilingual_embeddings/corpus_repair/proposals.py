@@ -13,6 +13,7 @@ import unicodedata
 import numpy as np
 
 from .direction import annotate
+from .assisted import WordVectors, dictionary, tokens
 from .gaps import gap_path
 from .sentence_aligner import DPSentenceAligner
 
@@ -31,12 +32,21 @@ VERSION = "bhaashik.parallel/1"
 class SentenceScores:
     """Length, optional bilingual glossary and optional embedding similarities."""
 
-    def __init__(self, glossary=None, embeddings=None):
+    def __init__(self, glossary=None, embeddings=None, *, translations=None):
+        self.translations = dictionary(translations) if translations is not None else None
         self.glossary = glossary
         self.embeddings = embeddings
 
     def score(self, a, b):
         length = min(len(a), len(b)) / max(1, len(a), len(b))
+        if self.translations is not None:
+            matches = [self.translations[w] for w in set(tokens(a)) if w in self.translations]
+            if matches:
+                target = " " + " ".join(tokens(b)) + " "
+                hits = sum(
+                    any(" " + word + " " in target for word in options) for options in matches
+                )
+                return 0.35 * length + 0.65 * hits / len(matches)
         if self.glossary is None:
             return length
         words = {self.glossary[w] for w in a.split() if w in self.glossary}
@@ -47,9 +57,10 @@ class SentenceScores:
     def compute_similarity_matrix(self, source, target):
         scores = np.array([[self.score(a, b) for b in target] for a in source])
         if self.embeddings is not None:
-            scores = 0.3 * scores + 0.7 * self.embeddings.compute_similarity_matrix(
-                source, target
-            )
+            semantic = self.embeddings.compute_similarity_matrix(source, target)
+            if isinstance(self.embeddings, WordVectors):
+                semantic = np.where(np.isnan(semantic), scores, semantic)
+            scores = 0.3 * scores + 0.7 * semantic
         return scores
 
 
@@ -61,11 +72,7 @@ def boundary(row):
         next(s["paragraph"] for k in SIDES for s in info[k]),
         # Explicit blank fields are boundaries. A missing tail (no segment)
         # is still eligible for a 1:2 or 2:1 proposal.
-        (
-            row["id"]
-            if any(not s["text"].strip() for k in SIDES for s in info[k])
-            else None
-        ),
+        (row["id"] if any(not s["text"].strip() for k in SIDES for s in info[k]) else None),
     )
 
 
@@ -84,12 +91,9 @@ def validate(rows, prepared=False):
         ids.add(row["id"])
         for k in SIDES:
             if prepared and (
-                info["method"] != "preserve"
-                or "".join(s["text"] for s in info[k]) != row[k]
+                info["method"] != "preserve" or "".join(s["text"] for s in info[k]) != row[k]
             ):
-                raise ValueError(
-                    "Realign only original prepared rows with matching text"
-                )
+                raise ValueError("Realign only original prepared rows with matching text")
             for s in info[k]:
                 if unicodedata.normalize("NFC", s["raw"]) != s["text"] or s["end"] - s[
                     "start"
@@ -147,13 +151,9 @@ def align(
             path = gap_path(a, b, scorer, band, max_cells)
         else:
             if (len(a) + 1) * (len(b) + 1) > max_cells:
-                raise ValueError(
-                    "DP matrix too large. Split the document into paragraphs."
-                )
+                raise ValueError("DP matrix too large. Split the document into paragraphs.")
             path = DPSentenceAligner(scorer).align_path(a, b, reversals)
-        reordered = [j for _, indices, _, _ in path for j in indices] != list(
-            range(len(tgt))
-        )
+        reordered = [j for _, indices, _, _ in path for j in indices] != list(range(len(tgt)))
         inherited = {
             s["id"]: {
                 f
@@ -169,15 +169,11 @@ def align(
         for si, ti, score, _ in path:
             parts = {"source": [src[i] for i in si], "target": [tgt[j] for j in ti]}
             key = json.dumps([[s["id"] for s in parts[k]] for k in SIDES])
-            row = dict(
-                meta, id=corpus + ":" + hashlib.sha256(key.encode()).hexdigest()[:24]
-            )
+            row = dict(meta, id=corpus + ":" + hashlib.sha256(key.encode()).hexdigest()[:24])
             for k in SIDES:
                 row[k] = " ".join(s["text"].strip() for s in parts[k])
             x, y = row["source"], row["target"]
-            flags = {
-                flag for k in SIDES for seg in parts[k] for flag in inherited[seg["id"]]
-            }
+            flags = {flag for k in SIDES for seg in parts[k] for flag in inherited[seg["id"]]}
             if gap_aware and (not si or not ti):
                 flags.add("gap")
             if reordered:
@@ -241,15 +237,31 @@ def main():
     parser.add_argument(
         "--glossary", type=Path, help="JSON mapping source words to target words"
     )
+    parser.add_argument("--dictionary", type=Path)
+    parser.add_argument("--vectors", type=Path)
+    parser.add_argument("--direction-profile", type=Path)
     args = parser.parse_args()
+    if (args.dictionary or args.vectors) and args.method != "dp":
+        parser.error("Dictionary and vectors require dp")
+    if args.dictionary and args.glossary:
+        parser.error("Choose one dictionary format")
+    hashes = {}
+
+    def resource(path, name):
+        raw = path.read_bytes()
+        hashes[name + "_sha256"] = hashlib.sha256(raw).hexdigest()
+        return json.loads(raw)
+
     if (args.glossary or args.reversals) and args.method != "dp":
         parser.error("Glossaries and reversals require dp")
     data = args.input.read_bytes()
-    rows = [
-        json.loads(line) for line in data.decode("utf8").split("\n") if line.strip()
-    ]
+    rows = [json.loads(line) for line in data.decode("utf8").split("\n") if line.strip()]
     glossary = args.glossary.read_bytes() if args.glossary else None
-    scorer = SentenceScores(json.loads(glossary) if glossary is not None else None)
+    scorer = SentenceScores(
+        json.loads(glossary) if glossary is not None else None,
+        WordVectors(resource(args.vectors, "vectors")) if args.vectors else None,
+        translations=resource(args.dictionary, "dictionary") if args.dictionary else None,
+    )
     result = align(
         rows,
         args.method,
@@ -258,8 +270,12 @@ def main():
         args.reversals,
         gap_aware=args.gap_aware,
         band=args.band,
-        check_direction=args.check_direction,
+        check_direction=args.check_direction and not args.direction_profile,
     )
+    if args.direction_profile:
+        profile = resource(args.direction_profile, "profile")
+        profile["sha256"] = hashes["profile_sha256"]
+        result = annotate(result, profile)
     if args.method != "preserve":
         config = dict(
             input_sha256=hashlib.sha256(data).hexdigest(),
@@ -269,6 +285,7 @@ def main():
                 hashlib.sha256(glossary).hexdigest() if glossary is not None else None
             ),
         )
+        config.update(hashes)
         if args.gap_aware:
             config.update(gap_aware=True, band=args.band)
         for row in result:

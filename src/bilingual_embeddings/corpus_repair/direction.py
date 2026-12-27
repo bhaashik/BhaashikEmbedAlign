@@ -31,7 +31,17 @@ def evidence(row):
     return vote(source, src, tgt), vote(target, tgt, src)
 
 
-def annotate(rows):
+def pair(row):
+    return "-".join(row[k + "_lang"].split("_")[0] for k in ("source", "target"))
+
+
+def classify(a, b, threshold):
+    if threshold is not None and a * b > 0 and abs(a + b) >= threshold:
+        return "expected" if a > 0 else "reversed"
+    return "mixed" if a * b < 0 else "uncertain"
+
+
+def annotate(rows, profile=None):
     """Flag conflicting, reversed and indeterminate pairs without rewriting language tags."""
     result = deepcopy(rows)
     for r in result:
@@ -39,16 +49,20 @@ def annotate(rows):
         if votes is None:
             continue
         a, b = votes
-        if max(a, b) < 0 and a + b <= -3:
-            label = "reversed"
-        elif min(a, b) > 0 and a + b >= 3:
-            label = "expected"
-        elif a * b < 0:
-            label = "mixed"
-        else:
-            label = "uncertain"
+        limit = 3
+        if profile is not None:
+            if profile["format"] != "direction/1" or pair(r) not in profile["pairs"]:
+                raise ValueError("Missing direction calibration for " + pair(r))
+            limit = profile["pairs"][pair(r)]["threshold"]
+            if limit is not None and (type(limit) != int or limit < 2):
+                raise ValueError("Invalid calibrated threshold")
+        label = classify(a, b, limit)
         info = r["parallel"]
-        info["direction"] = dict(label=label, source_vote=a, target_vote=b, method="markers-v1")
+        info["direction"] = dict(
+            label=label, source_vote=a, target_vote=b, method="markers-v1"
+        )
+        if profile is not None:
+            info["direction"].update(threshold=limit, profile_sha256=profile.get("sha256"))
         flags = [f for f in info["flags"] if not f.startswith("direction-")]
         if label != "expected":
             flags.append("direction-" + label)

@@ -68,3 +68,35 @@ It is monotonic and incompatible with reversals. Review gap rows before
 export. Shared spelling can favour incorrect matches, especially in noisy
 documents. The band follows relative position and is limited to one million
 cells. Split long documents at known boundaries. Both checks are opt-in.
+
+## Calibrated direction and assisted alignment
+
+Collect independent labels with PyAlign's direction_review module. Use
+representative documents with both orientations. Keep evaluation documents
+separate. Fit on calibration labels only.
+
+```sh
+python -m biembed.corpus_repair.calibration labels.jsonl profile.json --minimum 10 --precision 0.95
+biembed-sentence-align prepared/proposals.jsonl assisted.jsonl --method dp --gap-aware --direction-profile profile.json --dictionary words.json --vectors vectors.json
+```
+
+The profile selects the lowest marker threshold meeting the requested
+fraction correct among decisive calls for each ordered language pair.
+The minimum counts decisive calls across both orientations. This measures
+in-sample agreement. Check each orientation on held-out labels before use.
+A null threshold abstains. A missing supported pair raises an error.
+Use --direction-profile with preserve to check existing pairs separately.
+
+All three resources are optional. Use one language pair per dictionary
+and vector file. A dictionary maps a source word to one string or a list
+of alternatives, e.g. `{"रउआ":["आप","आप लोग"]}`. Matching uses NFC and
+whitespace token boundaries. Unknown words leave length scoring intact.
+The existing --glossary option retains its original behaviour.
+
+Vectors are JSON in a shared bilingual space, e.g.
+`{"source":{"रउआ":[1,0]},"target":{"आप":[1,0]}}`. Keep dimensions equal.
+The scorer averages normalized known word vectors and blends positive
+cosine similarity (70%) with lexical scoring (30%). When either side has
+no usable vector, lexical scoring receives full weight. Gap-aware DP also
+uses its existing length, overlap and number features. Resource hashes
+travel with proposals. Recheck approval thresholds when changing resources.
