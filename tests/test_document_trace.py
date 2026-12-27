@@ -65,3 +65,20 @@ def test_recover():
     assert not recover(rows + [dict(mid, id="extra")])
     with pytest.raises(ValueError):
         recover(rows + [mid])
+
+
+def test_repeated_blocks():
+    from biembed.corpus_repair.blocks import repeated
+
+    docs = [dict(document_id=d, source=list("abc"), target=list("xyz")) for d in ("A", "B")]
+    index = DocumentIndex(docs)
+    rows = [dict(id=str(i), source=x, target=y) for i, (x, y) in enumerate(zip("abcabc", "xyzxyz"))]
+    trace = [index.locate(r) for r in rows]
+    proposals = repeated(trace, rows)
+    assert len(proposals) == 3 and proposals[1]["member_ids"] == ["1", "4"]
+    assert proposals[0]["documents"] == ["A", "B"]
+    assert not repeated(trace[:3], rows[:3])
+    with pytest.raises(ValueError):
+        repeated(trace, rows[::-1])
+    trace[1]["candidates"][0]["order"] = "reversed"
+    assert not repeated(trace, rows)

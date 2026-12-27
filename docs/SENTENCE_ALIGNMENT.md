@@ -172,3 +172,24 @@ The method assumes contiguous input. Never apply it to shuffled samples
 or traces filtered to just the ambiguous rows. These suggestions do not
 prove semantic alignment. Pass the hints and original unresolved records
 to the MT recovery screen before creating PyAlign review batches.
+
+## Repeated bilingual blocks
+
+```sh
+python -m biembed.corpus_repair.blocks ordered-trace.jsonl ordered-pairs.jsonl repeated.jsonl
+```
+
+Run separately per pair with all original rows in archive order. Use
+the exact same revision for both inputs. The procedure groups repeated
+NFC and whitespace-normalized pairs and excludes prior recovery suggestions,
+reversed candidates and uniquely located rows. Require a common set of
+matching positions with as many positions as copies, and a consecutive
+three-line run supported at every proposed location in every copy.
+Runs may occur in different archive order.
+
+The output is one provisional representative, including every member ID,
+possible location and document. The first sorted location is a display
+anchor. The true origin remains unresolved. Screen with the MT recovery
+command using all reserves before human review. Keep the evidence with
+the group, verify both translations and provenance, and count at most
+one copy in a subsequent reviewed release.
