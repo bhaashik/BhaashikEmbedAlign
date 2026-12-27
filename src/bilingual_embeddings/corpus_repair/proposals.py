@@ -160,7 +160,7 @@ def align(
                 for f in r["parallel"]["flags"]
                 if f == "duplicate-document"
                 or f.endswith("-language")
-                or f.startswith("direction-")
+                or f.startswith(("direction-", "trace-"))
             }
             for r in block
             for k in SIDES

@@ -144,3 +144,9 @@ def test_gap_proposal_retains_identity_and_warnings():
     assert {"gap", "unmatched", "duplicate-document"} <= set(gap["parallel"]["flags"])
     with pytest.raises(ValueError):
         align(rows, "line", gap_aware=True)
+
+
+def test_realignment_retains_recovery_warning():
+    item = row(1, "left", "right")
+    item["parallel"]["flags"].append("trace-provisional")
+    assert "trace-provisional" in align([item], "dp")[0]["parallel"]["flags"]

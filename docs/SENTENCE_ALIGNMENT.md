@@ -151,3 +151,24 @@ sides and repeated normalized case-folded texts. A quota failure leaves
 the output absent. Freeze the inputs, seed and software version. Give
 identical copies of the calibration and validation files to independent
 reviewers and adjudicate each queue separately in PyAlign.
+
+## Recover ambiguous original positions
+
+Run one complete trace per language pair, in unmodified archive order.
+
+```sh
+python -m biembed.corpus_repair.recovery trace.jsonl hints.jsonl
+```
+
+For each ambiguous pair, intersect source and target line numbers in
+each candidate document. A single common position yields a provisional
+suggestion. With multiple positions, require exactly one whose immediate
+neighbours also match both sides at the preceding and following lines
+in that document. Keep every alternative document in the evidence.
+Exclude reversed candidates, missing records, ties and positions claimed
+by multiple suggestions or already occupied by an exact match.
+
+The method assumes contiguous input. Never apply it to shuffled samples
+or traces filtered to just the ambiguous rows. These suggestions do not
+prove semantic alignment. Pass the hints and original unresolved records
+to the MT recovery screen before creating PyAlign review batches.

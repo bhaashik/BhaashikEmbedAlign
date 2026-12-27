@@ -45,3 +45,23 @@ def test_direction_cohorts():
     assert [a, b] == cohorts(rows, 3)
     with pytest.raises(ValueError):
         cohorts(rows, 5)
+
+
+def test_recover():
+    from biembed.corpus_repair.recovery import recover
+
+    def candidate(doc, n):
+        return dict(document_id=doc, source_lines=[n], target_lines=[n], order="listed")
+
+    rows = [dict(id=str(i), status="same-line", candidates=[candidate("d", i)]) for i in (1, 2, 3)]
+    mid = rows[1]
+    mid["status"] = "ambiguous"
+    mid["candidates"].append(candidate("b", 4))
+    assert recover(rows)[0]["method"] == "adjacent-context"
+    assert not recover(rows[1:])
+    mid["candidates"].pop()
+    mid["candidates"][0]["target_lines"].append(3)
+    assert recover(rows)[0]["line"] == 2
+    assert not recover(rows + [dict(mid, id="extra")])
+    with pytest.raises(ValueError):
+        recover(rows + [mid])
