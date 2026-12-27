@@ -809,3 +809,22 @@ biembed-repair-corpus \
 - **LASER**: https://github.com/facebookresearch/LASER
 - **Sentence-Transformers**: https://www.sbert.net/
 - **SMT Format**: Moses Statistical Machine Translation documentation
+
+## Compare development predictions across platforms (Phase 5.5)
+
+After privately extracting the MT notebook result archives into separate
+folders, compare each model against the same model on the first host.
+
+```bash
+python -m biembed.corpus_repair.platform_audit nllb local/nllb colab/nllb kaggle/nllb lightning/nllb
+python -m biembed.corpus_repair.platform_audit indictrans2 local/indictrans2 colab/indictrans2 kaggle/indictrans2 lightning/indictrans2
+```
+
+Use copy for the data transfer control. The audit verifies report and
+prediction hashes and checks release, pending status, input hashes, decoding
+options, selected weights, processing routes and ordered records. It prints
+the reported scores, runtime details, alignment diagnostics and count of
+predictions differing from the first run. Unsupported routes have no scores.
+Keep native and proxy runs separate. A profile name alone cannot establish
+GPU execution. Inspect device and detected host. Hashes check consistency,
+so authenticate transferred archives separately. Use only trusted reports.
