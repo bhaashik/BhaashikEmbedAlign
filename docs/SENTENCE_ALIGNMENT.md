@@ -127,3 +127,27 @@ positions and surviving 1:1 positions. Output includes file hashes.
 Keep evaluation material out of resource construction. The tool cannot
 infer training provenance. Positional agreement cannot establish translation
 quality. See the [BMM investigation](https://github.com/bhaashik/BhaashikMTFinetuning/blob/refactor/parallel-data/docs/BMM-CORPUS-REPAIR.md).
+
+## Recover original documents before assigning splits
+
+```sh
+python -m biembed.corpus_repair.trace documents.jsonl pairs.jsonl trace.jsonl
+python -m biembed.corpus_repair.cohorts reserved-proposals.jsonl queues --limit 100 --seed 42
+```
+
+Trace one language pair at a time. Each document object has a unique
+document_id and arrays of source and target lines including blanks. Each
+pair has id, source and target strings. The report lists one-based line
+numbers for both orientations using NFC and collapsed whitespace. Require
+one document, one occurrence per side, listed orientation and matching
+line numbers for same-line. Offset, reversed, ambiguous and missing results
+need inspection. A match locates a record. It cannot verify translation.
+
+Recover the original document IDs in PyAlign before constructing the
+reserved proposal pool. Keep entire reserved documents and any overlapping
+sentences outside the training split. Cohorts samples independently by
+document with one quota per ordered language pair. It excludes identical
+sides and repeated normalized case-folded texts. A quota failure leaves
+the output absent. Freeze the inputs, seed and software version. Give
+identical copies of the calibration and validation files to independent
+reviewers and adjudicate each queue separately in PyAlign.
