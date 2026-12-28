@@ -1,5 +1,10 @@
 # BilingualEmbeddings
 
+For Phase 5.6 R1, see the [handoff](HANDOFF.md) and the
+[shared task menu](https://github.com/bhaashik/BhaashikMTFinetuning/blob/refactor/parallel-data/scripts/ui/README.md).
+From this checkout with the MT repository alongside it, run
+`python ../BhaashikMTFinetuning/scripts/ui/launch.py --list embed`.
+
 ## Project scope
 
 See [sentence alignment for MT preparation](docs/SENTENCE_ALIGNMENT.md) for line and dynamic-programming proposals.
@@ -278,7 +283,7 @@ biembed-repair-corpus -d ./corpora/ -s bho -t hin \
     --no-similarity --merge -y
 ```
 
-See [CORPUS_REPAIR_GUIDE.md](CORPUS_REPAIR_GUIDE.md) for complete documentation.
+See [CORPUS_REPAIR_GUIDE.md](docs/CORPUS_REPAIR_GUIDE.md) for complete documentation.
 
 ---
 
@@ -301,15 +306,15 @@ All CLI tools read `BASE_DIR` for default model paths. Repo-local outputs (train
 
 | Document | Description |
 |---|---|
-| [QUICKSTART.md](QUICKSTART.md) | Quick start guide |
-| [INSTALLATION.md](INSTALLATION.md) | Detailed installation instructions |
-| [SETUP_GUIDE.md](SETUP_GUIDE.md) | Environment setup and project initialization |
-| [CORPUS_REPAIR_GUIDE.md](CORPUS_REPAIR_GUIDE.md) | Parallel corpus repair pipeline |
-| [LANGID_GUIDE.md](LANGID_GUIDE.md) | Language identification and corpus filtering |
-| [LANGID_TRAINING_GUIDE.md](LANGID_TRAINING_GUIDE.md) | Training custom FastText language ID models |
-| [ADVERSARIAL_ALIGNMENT_GUIDE.md](ADVERSARIAL_ALIGNMENT_GUIDE.md) | Unsupervised MUSE-style adversarial alignment |
+| [QUICKSTART.md](docs/QUICKSTART.md) | Quick start guide |
+| [INSTALLATION.md](docs/INSTALLATION.md) | Detailed installation instructions |
+| [SETUP_GUIDE.md](docs/SETUP_GUIDE.md) | Environment setup and project initialization |
+| [CORPUS_REPAIR_GUIDE.md](docs/CORPUS_REPAIR_GUIDE.md) | Parallel corpus repair pipeline |
+| [LANGID_GUIDE.md](docs/LANGID_GUIDE.md) | Language identification and corpus filtering |
+| [LANGID_TRAINING_GUIDE.md](docs/LANGID_TRAINING_GUIDE.md) | Training custom FastText language ID models |
+| [ADVERSARIAL_ALIGNMENT_GUIDE.md](docs/ADVERSARIAL_ALIGNMENT_GUIDE.md) | Unsupervised MUSE-style adversarial alignment |
 | [docs/indic_lowres_alignment.md](docs/indic_lowres_alignment.md) | Low-resource Indic alignment end-to-end guide |
-| [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) | Repository layout and architecture |
+| [PROJECT_STRUCTURE.md](scratch/legacy_docs/PROJECT_STRUCTURE.md) | Historical repository layout and architecture |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [config.example.yaml](config.example.yaml) | Main pipeline configuration template |

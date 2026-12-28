@@ -212,3 +212,19 @@ With a local NLLB tokenizer and Transformers installed, compare source
 pieces per whitespace word, unknown pieces and over-limit sequences per
 direction. The limit includes language and other special tokens. Counts
 use normalized source text. No checkpoint weights or remote code are needed.
+
+## Phase 5.6 R1
+
+Use the [R1 replay protocol](https://github.com/bhaashik/BhaashikMTFinetuning/blob/refactor/parallel-data/docs/phase56-r1.md) for the
+reconstructed cohort. Preserve the original archive and manifest separately
+if recovered. Historical membership cannot be verified from row counts.
+
+From the parent directory of the three repositories, run
+
+```sh
+python BhaashikMTFinetuning/scripts/ui/launch.py trace --guide
+python BhaashikMTFinetuning/scripts/ui/launch.py platform-audit nllb /private/colab/nllb /private/kaggle/nllb
+```
+
+Use the same cohort and settings on both hosts. A mismatch requires
+investigation before combining any scores.
