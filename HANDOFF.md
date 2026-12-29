@@ -20,6 +20,17 @@ proxy results for Bhojpuri and Magahi. Preserve model revisions, prediction
 hashes and runtime reports privately. Never commit private inputs, traces,
 holdout lists, model outputs or review decisions.
 
+## Connect platform checks to error review
+
+Use platform-audit for the same system across hosts. After verifying
+the cohort, model revisions and decoding settings, use the
+[MT evaluation guide](https://github.com/bhaashik/BhaashikMTFinetuning/blob/refactor/parallel-data/docs/analysis.md)
+to compare systems within a host. The compare-runs action expects
+extracted model folders. Select one language route at a time and inspect
+the largest sentence-level losses. Use the paired GPU evaluator for the
+formal comparison. Review signals can also reflect source alignment or
+reference defects. Record those separately before changing any corpus.
+
 ## Regression checks
 
 Use a dedicated environment with project dependencies, fastText and
