@@ -1,5 +1,7 @@
 # BilingualEmbeddings
 
+[Automate the Lightning checks](scripts/lightning/README.md) from this branch. One toolkit runs all three projects. Start with CPU and import the private results JSON into the 16-check worksheet.
+
 [Lightning AI checklist](docs/lightning-checklist.md) · [Interactive Lightning worksheet](docs/lightning-checklist-interactive.html)
 
 D01 passed on all three reviewed branches. Review CPU proposals, traceability and exchange together with the matching sibling versions. Require G03 and representative workload measurements for GPU performance claims.
