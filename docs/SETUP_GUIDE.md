@@ -7,7 +7,7 @@ This guide provides step-by-step instructions for setting up a fully reproducibl
 If you just want to get started quickly:
 
 ```bash
-git clone https://github.com/bhaashik/BilingualEmbeddings.git && cd BilingualEmbeddings
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings && cd BilingualEmbeddings
 # ⏱ HPC: 15–30 min | Titan V: 5–15 min | GTX 1070 laptop: 12–25 min | Colab: use pip (see below)
 conda env create -f environment.yml && conda activate BilingualEmbeddings
 # ⏱ 1–6 min on all hardware
@@ -73,7 +73,7 @@ wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
 
 # 2. Clone repository  (~few seconds)
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 
 # 3. Create environment from YAML
@@ -116,7 +116,7 @@ python3 -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 
 # 2. Clone repository  (~few seconds)
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 
 # 3. Install package with dependencies
@@ -520,8 +520,8 @@ After successful installation:
 ## Getting Help
 
 - **Documentation**: Check all .md files in the repository
-- **Issues**: [GitHub Issues](https://github.com/bhaashik/BilingualEmbeddings/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/bhaashik/BilingualEmbeddings/discussions)
+- **Issues**: [GitHub Issues](https://github.com/bhaashik/BhaashikEmbedAlign/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/bhaashik/BhaashikEmbedAlign/discussions)
 
 ## Summary Checklist
 

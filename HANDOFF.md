@@ -1,5 +1,13 @@
 # EmbedAlign handoff for Phase 5.6 R1
 
+Use `refactor/corpus-alignment` for this checkout. Verify with `git branch --show-current` before running setup or refreshing an existing clone. Keep private inputs, outputs and checkpoints outside Git.
+
+Before considering a merge to main, record the tested commit, host, device, commands, results and any failures. Review the diff and select only changes that passed manual testing.
+
+Run the generated Colab and Kaggle setup cells in fresh sessions. Check that the local folder is BilingualEmbeddings and the active branch is refactor/corpus-alignment. Validate a synthetic alignment export before using private files.
+
+For CPU training and GPU recovery exercises, follow the [MT terminal guide](https://github.com/bhaashik/BhaashikMTFinetuning/blob/refactor/parallel-data/docs/lightning-terminal.md). Toy03 and Toy04 use invented examples. Keep their scores separate from alignment and translation experiments.
+
 Use the [MT notebook guide](https://github.com/bhaashik/BhaashikMTFinetuning/blob/refactor/parallel-data/docs/publication.md#from-a-notebook)
 for the new publication ZIP. Phase 5.6 step 12 collects aggregate Markdown
 and LaTeX tables plus two figures. Toy02 step 6 demonstrates the same

@@ -849,6 +849,6 @@ If you use this training framework, please cite:
   title={BilingualEmbeddings Language ID Training Module},
   author={Bhaashik Project},
   year={2024},
-  url={https://github.com/bhaashik/BilingualEmbeddings}
+  url={https://github.com/bhaashik/BhaashikEmbedAlign}
 }
 ```

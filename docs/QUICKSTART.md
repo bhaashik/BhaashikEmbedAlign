@@ -13,7 +13,7 @@ Choose the method that matches your hardware and workflow.
 
 **Desktop — Titan V (CUDA 12.1, CC 7.0)**
 ```bash
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 conda env create -f environment.yml          # ⏱ ~5–15 min
 conda activate BilingualEmbeddings
@@ -21,7 +21,7 @@ conda activate BilingualEmbeddings
 
 **Laptop — GTX 1070 (CUDA 11.8, Pascal, 8 GB VRAM, i7, 32 GB RAM)**
 ```bash
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 conda env create -f environment-laptop-gtx1070.yml   # ⏱ ~12–25 min
 conda activate BilingualEmbeddings
@@ -31,7 +31,7 @@ conda activate BilingualEmbeddings
 ```bash
 # Load your site's conda module first, e.g.:
 module load miniconda3      # site-specific; name varies
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 conda env create -f environment.yml          # ⏱ ~15–30 min (NFS is slow for many small files)
 conda activate BilingualEmbeddings
@@ -44,7 +44,7 @@ Both conda environments install the package in editable mode (`-e .`) automatica
 ### Option B: pip + pyproject.toml (any platform, including Colab)
 
 ```bash
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 
 # Core only
@@ -86,7 +86,7 @@ Paste into the first notebook cell — must re-run each session since Colab rese
 
 ```python
 # ⏱ ~4–8 min  (Google datacenter network; re-run after each session reset)
-!git clone https://github.com/bhaashik/BilingualEmbeddings.git
+!git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 %cd BilingualEmbeddings
 !pip install -e ".[transformers,langid,corpus-repair]" -q
 !python setup_project.py --all

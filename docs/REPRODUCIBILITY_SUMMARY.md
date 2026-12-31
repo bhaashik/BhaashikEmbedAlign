@@ -158,7 +158,7 @@ Summary of reproducibility setup.
 
 ```bash
 # 1. Clone and enter directory
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 
 # 2. Create conda environment
@@ -178,7 +178,7 @@ python examples/basic_usage.py
 
 ```bash
 # 1. Clone and create venv
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 python3 -m venv venv && source venv/bin/activate
 
@@ -469,7 +469,7 @@ RUN conda env create -f environment.yml
 # On a completely fresh machine:
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 conda env create -f environment.yml
 conda activate BilingualEmbeddings

@@ -354,7 +354,7 @@ If you use BilingualEmbeddings in your research, please cite:
   title     = {BilingualEmbeddings: A Framework for Low-Resource Bilingual Embeddings},
   author    = {Bhaashik Project},
   year      = {2026},
-  url       = {https://github.com/bhaashik/BilingualEmbeddings}
+  url       = {https://github.com/bhaashik/BhaashikEmbedAlign}
 }
 ```
 

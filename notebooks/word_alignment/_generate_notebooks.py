@@ -102,7 +102,7 @@ PAPERS = """\
 | MUSE | Adversarial bilingual embedding alignment | [GitHub](https://github.com/facebookresearch/MUSE) |
 | eflomal | Efficient Bayesian word alignment | [GitHub](https://github.com/robertostling/eflomal) |
 | fast_align | Log-linear alignment model | [GitHub](https://github.com/clab/fast_align) |
-| BilingualEmbeddings | This project | [GitHub](https://github.com/bhaashik/BilingualEmbeddings) |
+| BilingualEmbeddings | This project | [GitHub](https://github.com/bhaashik/BhaashikEmbedAlign) |
 """
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -725,7 +725,7 @@ def _install_cells(setting: str, extra_pkgs: list = None) -> list:
             "# BilingualEmbeddings (AwesomeAligner, StatisticalAligner, etc.)\n"
             "subprocess.check_call([\n"
             "    sys.executable, '-m', 'pip', 'install', '-q',\n"
-            "    'git+https://github.com/bhaashik/BilingualEmbeddings.git'\n"
+            "    'git+https://github.com/bhaashik/BhaashikEmbedAlign.git@refactor/corpus-alignment'\n"
             "])\n"
             "print('Installation complete.')\n"
         ))

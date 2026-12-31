@@ -179,11 +179,11 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/bhaashik/BilingualEmbeddings"
-Documentation = "https://github.com/bhaashik/BilingualEmbeddings/blob/main/README.md"
-Repository = "https://github.com/bhaashik/BilingualEmbeddings"
-Issues = "https://github.com/bhaashik/BilingualEmbeddings/issues"
-Changelog = "https://github.com/bhaashik/BilingualEmbeddings/releases"
+Homepage = "https://github.com/bhaashik/BhaashikEmbedAlign"
+Documentation = "https://github.com/bhaashik/BhaashikEmbedAlign/blob/refactor/corpus-alignment/README.md"
+Repository = "https://github.com/bhaashik/BhaashikEmbedAlign"
+Issues = "https://github.com/bhaashik/BhaashikEmbedAlign/issues"
+Changelog = "https://github.com/bhaashik/BhaashikEmbedAlign/releases"
 
 [project.scripts]
 biembed-sentence-align = "bilingual_embeddings.corpus_repair.proposals:main"

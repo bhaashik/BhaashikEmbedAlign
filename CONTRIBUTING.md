@@ -5,7 +5,7 @@ Thank you for your interest in contributing!
 ## Development Setup
 
 ```bash
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 
 # Option A: Conda (recommended — matches the project's pinned Python 3.10)
@@ -71,4 +71,4 @@ Include: Python version, package version (`python -c "import biembed; print(biem
 
 ## Questions
 
-Open an issue at https://github.com/bhaashik/BilingualEmbeddings/issues.
+Open an issue at https://github.com/bhaashik/BhaashikEmbedAlign/issues.

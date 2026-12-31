@@ -98,7 +98,7 @@ def test_tokenizer_anchor_stage_contains_anchor_training_and_export():
 
 def test_colab_notebook_contains_clone_install():
     src = _sources(gen.make_setup("colab_gpu"))
-    assert "git clone https://github.com/bhaashik/BilingualEmbeddings.git" in src
+    assert "git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings" in src
     assert 'pip install -e ".[indic-align]"' in src
 
 

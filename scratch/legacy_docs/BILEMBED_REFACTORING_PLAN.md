@@ -99,7 +99,7 @@ tags = ["embeddings", "word-alignment", "corpus-repair", "low-resource", "biling
 [repository]
 name = "BilingualEmbeddings"
 path = "../BilingualEmbeddings"
-url = "https://github.com/bhaashik/BilingualEmbeddings"
+url = "https://github.com/bhaashik/BhaashikEmbedAlign"
 
 [package]
 distribution_name = "bilingual-embeddings"

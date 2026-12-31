@@ -40,7 +40,7 @@ ENVIRONMENT = {
     "colab_gpu": {
         "title": "Google Colab GPU",
         "device": "cuda",
-        "install": "!git clone https://github.com/bhaashik/BilingualEmbeddings.git\n%cd BilingualEmbeddings\n!pip install -e \".[indic-align]\"",
+        "install": "!git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings\n%cd BilingualEmbeddings\n!pip install -e \".[indic-align]\"",
         "root": 'Path("/content/bhaashik_lowres")',
         "batch": 4,
         "notes": "Designed for Colab or similar hosted notebooks. Mount Drive if you need persistence.",
@@ -48,7 +48,7 @@ ENVIRONMENT = {
     "kaggle_gpu": {
         "title": "Kaggle GPU",
         "device": "cuda",
-        "install": "!git clone https://github.com/bhaashik/BilingualEmbeddings.git /kaggle/working/BilingualEmbeddings\n%cd /kaggle/working/BilingualEmbeddings\n!pip install -e \".[indic-align]\"",
+        "install": "!git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git /kaggle/working/BilingualEmbeddings\n%cd /kaggle/working/BilingualEmbeddings\n!pip install -e \".[indic-align]\"",
         "root": 'Path("/kaggle/working/bhaashik_lowres")',
         "batch": 4,
         "notes": "Designed for Kaggle notebooks. Attach datasets for persistence; `/kaggle/working` is session-local.",

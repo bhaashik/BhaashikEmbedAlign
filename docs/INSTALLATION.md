@@ -42,7 +42,7 @@ For researchers and developers who want a fully reproducible environment:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 
 # 2. Create conda environment from file
@@ -98,7 +98,7 @@ bash Miniconda3-latest-MacOSX-x86_64.sh
 
 ```bash
 # Clone repository
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 
 # Create conda environment from YAML file
@@ -155,7 +155,7 @@ venv\Scripts\activate
 
 ```bash
 # Clone repository
-git clone https://github.com/bhaashik/BilingualEmbeddings.git
+git clone --branch refactor/corpus-alignment --single-branch https://github.com/bhaashik/BhaashikEmbedAlign.git BilingualEmbeddings
 cd BilingualEmbeddings
 
 # Option A: Minimal installation (core features only)
@@ -730,11 +730,11 @@ config.set('mapping.adversarial.device', 'cpu')   # Use CPU
    - CLAUDE.md
    - Specific guides (LANGID_GUIDE.md, CORPUS_REPAIR_GUIDE.md, etc.)
 
-2. **Search issues**: [GitHub Issues](https://github.com/bhaashik/BilingualEmbeddings/issues)
+2. **Search issues**: [GitHub Issues](https://github.com/bhaashik/BhaashikEmbedAlign/issues)
 
-3. **Ask questions**: [GitHub Discussions](https://github.com/bhaashik/BilingualEmbeddings/discussions)
+3. **Ask questions**: [GitHub Discussions](https://github.com/bhaashik/BhaashikEmbedAlign/discussions)
 
-4. **Report bugs**: [Create an issue](https://github.com/bhaashik/BilingualEmbeddings/issues/new)
+4. **Report bugs**: [Create an issue](https://github.com/bhaashik/BhaashikEmbedAlign/issues/new)
 
 ---
 
@@ -770,7 +770,8 @@ pip list --format=freeze > requirements_export.txt
 ```bash
 # Update to latest version
 cd BilingualEmbeddings
-git pull origin main
+git branch --show-current  # Expect refactor/corpus-alignment
+git pull --ff-only
 
 # Update conda environment
 conda env update -f environment.yml --prune
@@ -821,4 +822,4 @@ After successful installation:
 
 ---
 
-**Questions?** Open an issue on [GitHub](https://github.com/bhaashik/BilingualEmbeddings/issues) or check [GitHub Discussions](https://github.com/bhaashik/BilingualEmbeddings/discussions).
+**Questions?** Open an issue on [GitHub](https://github.com/bhaashik/BhaashikEmbedAlign/issues) or check [GitHub Discussions](https://github.com/bhaashik/BhaashikEmbedAlign/discussions).
