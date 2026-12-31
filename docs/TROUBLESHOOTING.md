@@ -1,5 +1,7 @@
 # Troubleshooting sentence alignment and tracing
 
+Use the [manual testing checklist](manual-testing.md) to reproduce an issue with the public pilot or invented examples. Record the step ID, branch, commit, device and sanitized error. Keep detailed logs private.
+
 See the [sentence alignment guide](SENTENCE_ALIGNMENT.md) for command examples.
 
 | Problem | Recovery |
